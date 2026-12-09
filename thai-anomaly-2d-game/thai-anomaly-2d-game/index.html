@@ -14,6 +14,11 @@ canvas{display:block;width:100%;height:100%}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 36%,rgba(0,0,0,.88) 100%)}
 #pulse{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 170px 50px #a00;opacity:0}
+#scare{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;z-index:5}
+#scare img{width:100%;height:100%;object-fit:cover;filter:contrast(1.25) brightness(.95)}
+#scare canvas{max-width:100%;max-height:100%;object-fit:contain}
+#scare img,#scare canvas{animation:shk .07s infinite}
+@keyframes shk{0%{transform:translate(0,0) scale(1.05)}25%{transform:translate(-8px,5px) scale(1.12)}50%{transform:translate(7px,-6px) scale(1.08)}75%{transform:translate(-5px,-7px) scale(1.14)}100%{transform:translate(6px,6px) scale(1.06)}}
 #start{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.8;cursor:pointer;padding:24px}
 #start h1{margin:0 0 10px;font-size:clamp(30px,6vw,52px);font-weight:700;letter-spacing:.02em}
 #start p{margin:4px 0;max-width:520px;color:#bdb29c}
@@ -23,7 +28,7 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <div id="hud"><div>ผ่านแล้ว <b id="loop">0</b> / <span id="tgt">8</span> รอบ</div><div>สถิติสูงสุด <b id="best">0</b></div></div>
-<div id="msg"></div><div id="fade"></div><div id="vig"></div><div id="pulse"></div>
+<div id="msg"></div><div id="fade"></div><div id="vig"></div><div id="pulse"></div><div id="scare"></div>
 <div id="start">
   <h1 id="title">ชานเรือนวนลูป</h1>
   <p>ถ้าชานเรือน<b>ปกติ</b> เดินหน้าไปสุดทาง<br>ถ้าเจอ<b>สิ่งผิดปกติ</b> หันหลังแล้วเดินกลับไปสุดทางอีกด้าน</p>
@@ -53,6 +58,18 @@ function audioInit(){
   (function creak(){setTimeout(()=>{if(AC&&playing){const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,AC.currentTime);o.frequency.exponentialRampToValueAtTime(55,AC.currentTime+.5);gg.gain.setValueAtTime(.025,AC.currentTime);gg.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.5);o.connect(gg).connect(master);o.start();o.stop(AC.currentTime+.5)}creak()},6000+Math.random()*9000)})();
 }
 const step=()=>noise(.12,280+Math.random()*160,.5);
+/* รูปผีตอนพลาด: วางไฟล์ไว้ที่ assets/ghost1.jpg, ghost2.jpg, ghost3.jpg ถ้าไม่มีไฟล์จะใช้หน้าผีที่วาดเอง */
+const okImgs=[];['assets/ghost1.jpg','assets/ghost2.jpg','assets/ghost3.jpg'].forEach(src=>{const im=new Image();im.onload=()=>okImgs.push(im);im.src=src});
+function faceCanvas(){const c=document.createElement('canvas');c.width=480;c.height=640;const g=c.getContext('2d');
+  g.fillStyle='#000';g.fillRect(0,0,480,640);
+  const gr=g.createRadialGradient(240,300,20,240,300,300);gr.addColorStop(0,'#cfc9bd');gr.addColorStop(1,'#3a362f');
+  g.fillStyle=gr;g.beginPath();g.ellipse(240,310,150,205,0,0,7);g.fill();
+  g.fillStyle='#020202';g.beginPath();g.ellipse(240,200,175,150,0,Math.PI,0);g.fill();g.fillRect(65,190,95,450);g.fillRect(320,190,95,450);
+  [180,300].forEach(x=>{g.fillStyle='#000';g.beginPath();g.ellipse(x,300,34,46,0,0,7);g.fill();g.fillStyle='#e01800';g.beginPath();g.arc(x,305,7,0,7);g.fill()});
+  g.fillStyle='#000';g.beginPath();g.ellipse(240,445,36,70,0,0,7);g.fill();
+  g.strokeStyle='rgba(0,0,0,.8)';g.lineWidth=3;for(let i=0;i<14;i++){const x=120+Math.random()*240;g.beginPath();g.moveTo(x,170);g.lineTo(x+(Math.random()-.5)*30,440+Math.random()*120);g.stroke()}
+  return c}
+function jumpScare(){const el=$('scare');el.innerHTML='';el.appendChild(okImgs.length?okImgs[Math.floor(Math.random()*okImgs.length)].cloneNode():faceCanvas());el.style.display='flex';setTimeout(()=>el.style.display='none',1100)}
 function thump(){tone(52,.2,.55);setTimeout(()=>tone(46,.22,.45),150)}
 function ambInit(){if(ambInit._d)return;ambInit._d=1;(function amb(){setTimeout(()=>{if(AC&&playing&&!locked){const r=Math.random();if(r<.4){[0,230,520].forEach(d=>setTimeout(()=>noise(.09,150+Math.random()*20,.9),d))}else if(r<.75)noise(1.6,1400,.07,'bandpass');else lampBlink=.4}amb()},6000+Math.random()*9000)})()}
 function scare(){noise(.9,1800,1.1,'bandpass');tone(88,.8,.25,'sawtooth');tone(93,.8,.25,'sawtooth')}
@@ -157,8 +174,8 @@ function msg(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('bad',!!
 function setup(forceNormal){
   setSign(String(loop));signs.forEach(s=>s.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;S.fog.density=.11+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
   posts.forEach(p=>p.visible=true);lampC.set(0xffb868);lampI=1;
-  if(forceNormal||loop===0||Math.random()<.28)anom=null;
-  else{const sub=Math.random()<Math.min(.75,loop*.13);if(!pool.length)pool=shuffle([...AN]);
+  if(forceNormal||loop===0||Math.random()<.22)anom=null;
+  else{const sub=Math.random()<Math.min(.85,loop*.16);if(!pool.length)pool=shuffle([...AN]);
     let i=pool.findIndex(a=>!!a.subtle===sub);if(i<0)i=0;anom=pool.splice(i,1)[0];anom.on()}
   pos.set(0,0,0);yaw=0;pitch=0;$('loop').textContent=loop;
 }
@@ -174,7 +191,7 @@ function advance(){
 function fail(why){
   locked=true;scare();msg(why+' — เริ่มรอบ 0 ใหม่',true);
   const d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  ghost.position.set(pos.x+d.x*.75,0,pos.z+d.z*.75);ghost.rotation.y=yaw;ghost.visible=true;stalker.visible=false;stalk=false;shake=1;tone(900,.8,.1,'sawtooth');noise(.5,3000,.8,'highpass');
+  ghost.position.set(pos.x+d.x*.75,0,pos.z+d.z*.75);ghost.rotation.y=yaw;ghost.visible=true;stalker.visible=false;stalk=false;shake=1;jumpScare();tone(900,.8,.1,'sawtooth');noise(.5,3000,.8,'highpass');
   $('fade').style.background='#7a0000';$('fade').style.opacity=.55;
   setTimeout(()=>{loop=0;pool=shuffle([...AN]);setup(true);$('fade').style.opacity=0;locked=false},1300);
 }
@@ -211,7 +228,7 @@ function tick(){
     const mv=Math.hypot(pos.x-ox,pos.z-oz);walked+=mv;bob+=mv*7;
     if(walked>.8){walked=0;step()}
     roundT+=dt;
-    if(!stalk&&roundT>Math.max(11,24-loop*1.6)){stalk=true;stalker.position.set(0,0,pos.z>0?-10.5:10.5);stalker.visible=true;tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
+    if(!stalk&&roundT>Math.max(9,20-loop*1.8)){stalk=true;stalker.position.set(0,0,pos.z>0?-10.5:10.5);stalker.visible=true;tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
     if(stalk){const dx=pos.x-stalker.position.x,dz=pos.z-stalker.position.z,d=Math.hypot(dx,dz),v=Math.min(1.85,1+loop*.1);
       stalker.position.x+=dx/d*v*dt;stalker.position.z+=dz/d*v*dt;stalker.rotation.y=Math.atan2(dx,dz);stalker.position.y=Math.sin(t*5)*.03;
       hbT-=dt;if(hbT<=0){thump();hbT=clamp(.3+d*.07,.4,1.2)}
