@@ -12,6 +12,8 @@ canvas{display:block;width:100%;height:100%}
 #msg{position:fixed;bottom:14%;left:50%;transform:translateX(-50%);padding:9px 20px;background:rgba(0,0,0,.65);border-left:3px solid var(--gold);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #msg.show{opacity:1}#msg.bad{border-color:var(--blood);color:#ff9b9b}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 36%,rgba(0,0,0,.88) 100%)}
+#pulse{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 170px 50px #a00;opacity:0}
 #start{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.8;cursor:pointer;padding:24px}
 #start h1{margin:0 0 10px;font-size:clamp(30px,6vw,52px);font-weight:700;letter-spacing:.02em}
 #start p{margin:4px 0;max-width:520px;color:#bdb29c}
@@ -21,11 +23,12 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <div id="hud"><div>ผ่านแล้ว <b id="loop">0</b> / <span id="tgt">8</span> รอบ</div><div>สถิติสูงสุด <b id="best">0</b></div></div>
-<div id="msg"></div><div id="fade"></div>
+<div id="msg"></div><div id="fade"></div><div id="vig"></div><div id="pulse"></div>
 <div id="start">
   <h1 id="title">ชานเรือนวนลูป</h1>
   <p>ถ้าชานเรือน<b>ปกติ</b> เดินหน้าไปสุดทาง<br>ถ้าเจอ<b>สิ่งผิดปกติ</b> หันหลังแล้วเดินกลับไปสุดทางอีกด้าน</p>
   <p>เดิน <b>W A S D</b> หรือลูกศร · มองรอบตัวด้วยเมาส์ · พลาดแล้วเริ่มรอบ 0 ใหม่</p>
+  <p>อยู่ในรอบนานเกินไป <b>ผีจะเดินเข้ามาหา</b> ถูกจับได้ก็จบ · เสียงเคาะและไฟดับเป็นแค่บรรยากาศ ไม่นับเป็นสิ่งผิดปกติ</p>
   <p>เล่นบนคอมพิวเตอร์ แนะนำให้ใส่หูฟัง</p>
   <div id="go">คลิกเพื่อเริ่ม</div>
 </div>
@@ -50,6 +53,8 @@ function audioInit(){
   (function creak(){setTimeout(()=>{if(AC&&playing){const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,AC.currentTime);o.frequency.exponentialRampToValueAtTime(55,AC.currentTime+.5);gg.gain.setValueAtTime(.025,AC.currentTime);gg.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.5);o.connect(gg).connect(master);o.start();o.stop(AC.currentTime+.5)}creak()},6000+Math.random()*9000)})();
 }
 const step=()=>noise(.12,280+Math.random()*160,.5);
+function thump(){tone(52,.2,.55);setTimeout(()=>tone(46,.22,.45),150)}
+function ambInit(){if(ambInit._d)return;ambInit._d=1;(function amb(){setTimeout(()=>{if(AC&&playing&&!locked){const r=Math.random();if(r<.4){[0,230,520].forEach(d=>setTimeout(()=>noise(.09,150+Math.random()*20,.9),d))}else if(r<.75)noise(1.6,1400,.07,'bandpass');else lampBlink=.4}amb()},6000+Math.random()*9000)})()}
 function scare(){noise(.9,1800,1.1,'bandpass');tone(88,.8,.25,'sawtooth');tone(93,.8,.25,'sawtooth')}
 
 /* ---------- ฉาก ---------- */
@@ -119,10 +124,13 @@ ghost.add(new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),wm)).position.y=1.6
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.185,12,10),bk);hair.position.set(0,1.64,-.04);ghost.add(hair);
 ghost.add(new THREE.Mesh(new THREE.CylinderGeometry(.19,.14,.95,10),bk)).position.set(0,1.2,-.07);
 for(let i=-2;i<=2;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.55,.01),bk);s.position.set(i*.035,1.5,.15);ghost.add(s)}
+[-.05,.05].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.014,6,6),new THREE.MeshBasicMaterial({color:0xff2200}));e.position.set(x,1.63,.145);ghost.add(e)});
 ghost.visible=false;
 
+const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
 /* ---------- สิ่งผิดปกติ ---------- */
-let fanSpeed=.7,echo=false,doorOpen=false;
+let fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0;
+const extra=box(.14,1.2,.14,postM,1.0,.6,-6.2);extra.visible=false;
 const AN=[
  {id:'sign_text',on:()=>setSign('??')},
  {id:'sign_flip',on:()=>signs.forEach(s=>s.rotation.z=Math.PI)},
@@ -133,7 +141,13 @@ const AN=[
  {id:'ghost',on:()=>{const b=Math.random()<.5;ghost.position.set(0,0,b?-9:9);ghost.rotation.y=b?0:Math.PI;ghost.visible=true}},
  {id:'door',on:()=>doorOpen=true},
  {id:'post',on:()=>posts[4].visible=false},
- {id:'echo',on:()=>echo=true}
+ {id:'echo',on:()=>echo=true},
+ {id:'sign_off',subtle:1,on:()=>setSign(String(loop+(Math.random()<.5?1:-1)))},
+ {id:'sign_tilt',subtle:1,on:()=>signs.forEach(s=>s.rotation.z=.16)},
+ {id:'fan_stop',subtle:1,on:()=>fanSpeed=0},
+ {id:'lamp_dead',subtle:1,on:()=>lampDead=1},
+ {id:'door_ajar',subtle:1,on:()=>{doorOpen=true;doorMax=.16}},
+ {id:'extra_post',subtle:1,on:()=>extra.visible=true}
 ];
 
 /* ---------- ตรรกะเกม ---------- */
@@ -141,10 +155,11 @@ let loop=0,anom=null,pool=[],playing=false,locked=false,won=false,yaw=0,pitch=0,
 const pos=new THREE.Vector3(0,0,0),keys={};
 function msg(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(msg._t);msg._t=setTimeout(()=>m.classList.remove('show'),2200)}
 function setup(forceNormal){
-  setSign(String(loop));signs.forEach(s=>s.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;
+  setSign(String(loop));signs.forEach(s=>s.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;S.fog.density=.11+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
   posts.forEach(p=>p.visible=true);lampC.set(0xffb868);lampI=1;
-  if(forceNormal||loop===0||Math.random()<.35)anom=null;
-  else{if(!pool.length)pool=shuffle([...AN]);anom=pool.pop();anom.on()}
+  if(forceNormal||loop===0||Math.random()<.28)anom=null;
+  else{const sub=Math.random()<Math.min(.75,loop*.13);if(!pool.length)pool=shuffle([...AN]);
+    let i=pool.findIndex(a=>!!a.subtle===sub);if(i<0)i=0;anom=pool.splice(i,1)[0];anom.on()}
   pos.set(0,0,0);yaw=0;pitch=0;$('loop').textContent=loop;
 }
 function advance(){
@@ -159,7 +174,7 @@ function advance(){
 function fail(why){
   locked=true;scare();msg(why+' — เริ่มรอบ 0 ใหม่',true);
   const d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  ghost.position.set(pos.x+d.x,0,pos.z+d.z);ghost.rotation.y=yaw;ghost.visible=true;
+  ghost.position.set(pos.x+d.x*.75,0,pos.z+d.z*.75);ghost.rotation.y=yaw;ghost.visible=true;stalker.visible=false;stalk=false;shake=1;tone(900,.8,.1,'sawtooth');noise(.5,3000,.8,'highpass');
   $('fade').style.background='#7a0000';$('fade').style.opacity=.55;
   setTimeout(()=>{loop=0;pool=shuffle([...AN]);setup(true);$('fade').style.opacity=0;locked=false},1300);
 }
@@ -173,7 +188,7 @@ addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.pr
 addEventListener('keyup',e=>keys[e.code]=0);
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 $('start').onclick=()=>{
-  audioInit();
+  audioInit();ambInit();
   if(won){won=false;loop=0;pool=shuffle([...AN]);setup(true);$('title').textContent='ชานเรือนวนลูป';$('go').textContent='คลิกเพื่อเริ่ม'}
   $('start').style.display='none';playing=true;
   try{R.domElement.requestPointerLock()}catch(e){}
@@ -195,15 +210,25 @@ function tick(){
     if(basin.visible&&Math.hypot(pos.x-basin.position.x,pos.z-basin.position.z)<.55){pos.x=ox;pos.z=oz}
     const mv=Math.hypot(pos.x-ox,pos.z-oz);walked+=mv;bob+=mv*7;
     if(walked>.8){walked=0;step()}
-    if(pos.z<-11.6)reach('front');else if(pos.z>11.6)reach('back');
+    roundT+=dt;
+    if(!stalk&&roundT>Math.max(11,24-loop*1.6)){stalk=true;stalker.position.set(0,0,pos.z>0?-10.5:10.5);stalker.visible=true;tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
+    if(stalk){const dx=pos.x-stalker.position.x,dz=pos.z-stalker.position.z,d=Math.hypot(dx,dz),v=Math.min(1.85,1+loop*.1);
+      stalker.position.x+=dx/d*v*dt;stalker.position.z+=dz/d*v*dt;stalker.rotation.y=Math.atan2(dx,dz);stalker.position.y=Math.sin(t*5)*.03;
+      hbT-=dt;if(hbT<=0){thump();hbT=clamp(.3+d*.07,.4,1.2)}
+      $('pulse').style.opacity=clamp(1-d/9,0,.85)*(.65+.35*Math.sin(t*9));
+      if(d<4)shake=Math.max(shake,(4-d)*.08);
+      if(d<1)fail('ผีตามมาทัน')}
+    if(!locked){if(pos.z<-11.6)reach('front');else if(pos.z>11.6)reach('back')}
   }
   if(echo&&playing&&Math.random()<dt*.45)noise(.12,260,.4);
-  cam.position.set(pos.x,1.6+Math.sin(bob)*.03,pos.z);cam.rotation.set(pitch,yaw,0);
+  shake=Math.max(0,shake-dt*(locked?.6:1.5));const sh=shake*.06;cam.position.set(pos.x+(Math.random()-.5)*sh,1.6+Math.sin(bob)*.03+(Math.random()-.5)*sh,pos.z);cam.rotation.set(pitch+(Math.random()-.5)*sh*.4,yaw,0);if(!stalk)$('pulse').style.opacity=0;
   hub.rotation.z+=fanSpeed*dt;
-  doorA+=((doorOpen?1.25:0)-doorA)*Math.min(1,dt*2);doorP.rotation.y=doorA;glow.visible=doorOpen;doorLight.intensity=doorOpen?1.6:0;
-  const fk=lampI*(.88+.12*Math.sin(t*23)*Math.sin(t*7.3));
+  doorA+=((doorOpen?doorMax:0)-doorA)*Math.min(1,dt*2);doorP.rotation.y=doorA;glow.visible=doorOpen;doorLight.intensity=doorOpen?(doorMax<.5?.5:1.6):0;
+  if(lampBlink>0)lampBlink-=dt;const fk=lampI*(.88+.12*Math.sin(t*23)*Math.sin(t*7.3))*(lampBlink>0?0:1);
   lamps.forEach((l,i)=>{l.color.copy(lampC);l.intensity=1.3*fk*(anom&&anom.id==='dark'&&Math.sin(t*3+i)>.6?.2:1)});
   lampMats.forEach(m=>m.color.copy(lampC));
+  if(lampDead){lamps[1].intensity=0;lampMats[1].color.set(0x151515)}
+  if(lampBlink>0)lampMats.forEach(m=>m.color.set(0x111111));
   if(ghost.visible&&!locked)ghost.position.x=Math.sin(t*.9)*.05;
   R.render(S,cam);requestAnimationFrame(tick);
 }
