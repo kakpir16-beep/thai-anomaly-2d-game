@@ -172,6 +172,12 @@ for(let i=-2;i<=2;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.55,.01
 ghost.visible=false;
 
 const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
+const GHOST_VERT=`vec3 transformed=vec3(position);
+float wa=clamp((abs(position.x)-.22)/.2,0.,1.)*clamp((1.5-position.y)/.3,0.,1.);
+if(wa>0.){float sd=position.x>0.?1.:-1.;float ang=uA*sin(uPh)*sd*wa;float c=cos(ang),s=sin(ang);float dy=position.y-1.35;
+  transformed.y=1.35+dy*c-position.z*s;transformed.z=dy*s+position.z*c;transformed.x+=sd*abs(cos(uPh))*.05*wa*uAmp;}
+float wh=clamp((transformed.y-1.5)/.2,0.,1.);
+if(wh>0.){float c=cos(uHs*wh),s=sin(uHs*wh);float dy=transformed.y-1.55;float dx=transformed.x;transformed.x=dx*c-dy*s;transformed.y=1.55+dx*s+dy*c;}`;
 /* โมเดลผี 3D (GLB) แทนที่ผีทรงกรวย ถ้าโหลดไม่ได้จะใช้ผีที่วาดเองต่อไป */
 (function(){
   window.ghostModelStatus='loading';
@@ -182,7 +188,13 @@ const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
       const m=gltf.scene;
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const mt=o.material;mt.emissiveIntensity=.85;mt.side=THREE.DoubleSide;if(mt.map)mt.map.anisotropy=4}});
       m.scale.setScalar(1.0);m.rotation.y=0; /* โมเดลหันหน้าไป +Z เหมือนผีเดิม */
-      [ghost,stalker].forEach((g,i)=>{const c=i?m.clone(true):m;g.children.slice().forEach(ch=>g.remove(ch));g.add(c)});window.ghostModelStatus='ok';
+      [ghost,stalker].forEach((g,i)=>{const c=i?m.clone(true):m;g.children.slice().forEach(ch=>g.remove(ch));
+        g.userData.body=c;g.userData.u={uPh:{value:0},uA:{value:0},uAmp:{value:1},uHs:{value:0}};
+        c.traverse(o=>{if(o.isMesh){const mt=o.material.clone(),u=g.userData.u;
+          mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
+            sh.vertexShader='uniform float uPh,uA,uAmp,uHs;\n'+sh.vertexShader.replace('#include <begin_vertex>',GHOST_VERT)};
+          mt.customProgramCacheKey=()=>'ghostanim';o.material=mt}});
+        g.add(c)});window.ghostModelStatus='ok';
     },err=>console.warn('โหลดโมเดลผีไม่สำเร็จ ใช้ผีสำรองแทน',err));
   }catch(e){console.warn('โมเดลผีผิดพลาด',e)}
 })();
@@ -208,6 +220,15 @@ const AN=[
  {id:'extra_post',subtle:1,on:()=>extra.visible=true}
 ];
 
+
+/* แอนิเมชันผี: โมเดลไม่มีโครงกระดูก จึงบิดจุดยอดเองด้วยโค้ด (แขนแกว่งสลับ ตัวโยก ศีรษะเอียงสั่น) */
+function animGhost(g,t,spd,amp){
+  const u=g.userData.u;if(!u)return;
+  const ph=t*(2.2+spd*3.2),sa=Math.sin(ph),body=g.userData.body;
+  u.uPh.value=ph;u.uA.value=.5*amp;u.uAmp.value=amp;
+  u.uHs.value=Math.sin(t*2.3)*.1*amp+(Math.random()<.04?(Math.random()-.5)*.35*amp:0);
+  body.position.y=Math.abs(sa)*.05*amp;body.rotation.z=sa*.06*amp;body.rotation.x=.05*amp+Math.sin(ph*.5)*.03*amp;
+}
 /* ---------- ตรรกะเกม ---------- */
 let loop=0,anom=null,pool=[],playing=false,locked=false,won=false,yaw=0,pitch=0,walked=0,doorA=0;
 const pos=new THREE.Vector3(0,0,0),keys={};
@@ -293,6 +314,8 @@ function tick(){
   if(lampDead){lamps[1].intensity=0;lampMats[1].color.set(0x151515)}
   if(lampBlink>0)lampMats.forEach(m=>m.color.set(0x111111));
   if(ghost.visible&&!locked)ghost.position.x=Math.sin(t*.9)*.05;
+  if(ghost.visible)animGhost(ghost,t,locked?2.5:.3,locked?1.6:.5);
+  if(stalker.visible)animGhost(stalker,t,Math.min(1.85,1+loop*.1),1);
   R.render(S,cam);requestAnimationFrame(tick);
 }
 pool=shuffle([...AN]);setup(true);tick();
