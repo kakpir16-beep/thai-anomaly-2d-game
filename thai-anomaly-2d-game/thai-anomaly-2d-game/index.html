@@ -39,6 +39,8 @@ canvas{display:block;width:100%;height:100%}
   <div id="go">คลิกเพื่อเริ่ม</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="assets/ghost_model.js"></script>
 <script>
 const TARGET=8,KEY='thai3d_best',$=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),shuffle=a=>a.sort(()=>Math.random()-.5);
@@ -168,6 +170,19 @@ for(let i=-2;i<=2;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.55,.01
 ghost.visible=false;
 
 const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
+/* โมเดลผี 3D (GLB) แทนที่ผีทรงกรวย ถ้าโหลดไม่ได้จะใช้ผีที่วาดเองต่อไป */
+(function(){
+  if(!window.GHOST_GLB_B64||!THREE.GLTFLoader)return;
+  try{
+    const bin=atob(window.GHOST_GLB_B64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(u8.buffer,'',gltf=>{
+      const m=gltf.scene;
+      m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const mt=o.material;mt.emissiveIntensity=.85;mt.side=THREE.DoubleSide;if(mt.map)mt.map.anisotropy=4}});
+      m.scale.setScalar(1.0);m.rotation.y=0; /* โมเดลหันหน้าไป +Z เหมือนผีเดิม */
+      [ghost,stalker].forEach((g,i)=>{const c=i?m.clone(true):m;g.children.slice().forEach(ch=>g.remove(ch));g.add(c)});
+    },err=>console.warn('โหลดโมเดลผีไม่สำเร็จ ใช้ผีสำรองแทน',err));
+  }catch(e){console.warn('โมเดลผีผิดพลาด',e)}
+})();
 /* ---------- สิ่งผิดปกติ ---------- */
 let fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0,flash=0;
 const extra=box(.14,1.2,.14,postM,1.0,.6,-6.2);extra.visible=false;
