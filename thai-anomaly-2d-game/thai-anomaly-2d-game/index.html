@@ -12,8 +12,9 @@ canvas{display:block;width:100%;height:100%}
 #msg{position:fixed;bottom:14%;left:50%;transform:translateX(-50%);padding:9px 20px;background:rgba(0,0,0,.65);border-left:3px solid var(--gold);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #msg.show{opacity:1}#msg.bad{border-color:var(--blood);color:#ff9b9b}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
-#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 36%,rgba(0,0,0,.88) 100%)}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 26%,rgba(0,0,0,.93) 100%)}
 #pulse{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 170px 50px #a00;opacity:0}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:overlay;image-rendering:pixelated}
 #scare{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;z-index:5}
 #scare img{width:100%;height:100%;object-fit:cover;filter:contrast(1.25) brightness(.95)}
 #scare canvas{max-width:100%;max-height:100%;object-fit:contain}
@@ -28,12 +29,12 @@ canvas{display:block;width:100%;height:100%}
 </head>
 <body>
 <div id="hud"><div>ผ่านแล้ว <b id="loop">0</b> / <span id="tgt">8</span> รอบ</div><div>สถิติสูงสุด <b id="best">0</b></div></div>
-<div id="msg"></div><div id="fade"></div><div id="vig"></div><div id="pulse"></div><div id="scare"></div>
+<div id="msg"></div><div id="fade"></div><canvas id="grain"></canvas><div id="vig"></div><div id="pulse"></div><div id="scare"></div>
 <div id="start">
   <h1 id="title">ชานเรือนวนลูป</h1>
   <p>ถ้าชานเรือน<b>ปกติ</b> เดินหน้าไปสุดทาง<br>ถ้าเจอ<b>สิ่งผิดปกติ</b> หันหลังแล้วเดินกลับไปสุดทางอีกด้าน</p>
   <p>เดิน <b>W A S D</b> หรือลูกศร · มองรอบตัวด้วยเมาส์ · พลาดแล้วเริ่มรอบ 0 ใหม่</p>
-  <p>อยู่ในรอบนานเกินไป <b>ผีจะเดินเข้ามาหา</b> ถูกจับได้ก็จบ · เสียงเคาะและไฟดับเป็นแค่บรรยากาศ ไม่นับเป็นสิ่งผิดปกติ</p>
+  <p>อยู่ในรอบนานเกินไป <b>ผีจะเดินเข้ามาหา</b> ถูกจับได้ก็จบ · เสียงเคาะ ไฟดับ ฟ้าแลบ และรอยมือบนผนังเป็นแค่บรรยากาศ ไม่นับเป็นสิ่งผิดปกติ</p>
   <p>เล่นบนคอมพิวเตอร์ แนะนำให้ใส่หูฟัง</p>
   <div id="go">คลิกเพื่อเริ่ม</div>
 </div>
@@ -71,15 +72,16 @@ function faceCanvas(){const c=document.createElement('canvas');c.width=480;c.hei
   return c}
 function jumpScare(){const el=$('scare');el.innerHTML='';el.appendChild(okImgs.length?okImgs[Math.floor(Math.random()*okImgs.length)].cloneNode():faceCanvas());el.style.display='flex';setTimeout(()=>el.style.display='none',1100)}
 function thump(){tone(52,.2,.55);setTimeout(()=>tone(46,.22,.45),150)}
-function ambInit(){if(ambInit._d)return;ambInit._d=1;(function amb(){setTimeout(()=>{if(AC&&playing&&!locked){const r=Math.random();if(r<.4){[0,230,520].forEach(d=>setTimeout(()=>noise(.09,150+Math.random()*20,.9),d))}else if(r<.75)noise(1.6,1400,.07,'bandpass');else lampBlink=.4}amb()},6000+Math.random()*9000)})()}
+function ambInit(){if(ambInit._d)return;ambInit._d=1;(function amb(){setTimeout(()=>{if(AC&&playing&&!locked){const r=Math.random();if(r<.4){[0,230,520].forEach(d=>setTimeout(()=>noise(.09,150+Math.random()*20,.9),d))}else if(r<.75)noise(1.6,1400,.07,'bandpass');else if(r<.9)lampBlink=.4;else{flash=1;setTimeout(()=>noise(2.2,110,.9),350)}}amb()},6000+Math.random()*9000)})()}
 function scare(){noise(.9,1800,1.1,'bandpass');tone(88,.8,.25,'sawtooth');tone(93,.8,.25,'sawtooth')}
 
 /* ---------- ฉาก ---------- */
-const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
-const S=new THREE.Scene();S.background=new THREE.Color(0x040302);S.fog=new THREE.FogExp2(0x040302,.11);
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.filter='contrast(1.12) saturate(.8)';
+const S=new THREE.Scene();S.background=new THREE.Color(0x03050a);S.fog=new THREE.FogExp2(0x03050a,.11);
 const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,60);cam.rotation.order='YXZ';S.add(cam);
 const fl=new THREE.SpotLight(0xffe2b8,.8,16,.6,.8,1.4);fl.position.set(0,0,0);fl.target.position.set(0,0,-1);cam.add(fl,fl.target);
-S.add(new THREE.AmbientLight(0x2a1f14,.7));
+S.add(new THREE.AmbientLight(0x1a2030,.55));
+const moon=new THREE.DirectionalLight(0x4d6fb0,.45);moon.position.set(8,6,2);S.add(moon);
 
 function wood(base,vertical,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
   for(let i=0;i<1500;i++){g.fillStyle='rgba(0,0,0,'+Math.random()*.14+')';vertical?g.fillRect(Math.random()*256,Math.random()*256,1,28):g.fillRect(Math.random()*256,Math.random()*256,28,1)}
@@ -100,6 +102,27 @@ for(let z=-12;z<=12;z+=3)box(3.6,.14,.16,postM,0,2.93,z);
 box(.1,.07,26,postM,1.55,.55,0);box(.1,.07,26,postM,1.55,1.0,0);
 const posts=[];for(let z=-11,i=0;z<=11;z+=2.2,i++)posts.push(box(.14,1.2,.14,postM,1.55,.6,z));
 
+/* รอยมือเลือดบนผนัง (เพิ่มตามรอบ) */
+const stc=document.createElement('canvas');stc.width=2048;stc.height=240;const sx=stc.getContext('2d'),stTex=new THREE.CanvasTexture(stc);
+const marks=Array.from({length:60},()=>({x:Math.random()*2048,y:50+Math.random()*130,r:.7+Math.random()*.6,rot:(Math.random()-.5)*.8}));
+function stains(){sx.clearRect(0,0,2048,240);const n=Math.min(60,loop*6);for(let i=0;i<n;i++){const m=marks[i];sx.save();sx.translate(m.x,m.y);sx.rotate(m.rot);sx.scale(m.r,m.r);sx.fillStyle='rgba(95,8,8,.65)';sx.beginPath();sx.ellipse(0,0,22,28,0,0,7);sx.fill();for(let f=-2;f<=2;f++){sx.save();sx.rotate(f*.3);sx.fillRect(-3,-62,6,40);sx.restore()}sx.fillRect(-10,28,20,10+Math.random()*60);sx.restore()}stTex.needsUpdate=true}
+plane(26,3,new THREE.MeshStandardMaterial({map:stTex,transparent:true,roughness:1}),-1.74,1.5,0,Math.PI/2);
+/* ผ้าขาวแขวนไกว */
+const cloths=[],clothM=new THREE.MeshStandardMaterial({color:0xbdb8ac,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.72});
+[[-9,-1.1],[-3.5,1.0],[2.5,-1.2],[7.5,.9],[10.5,-.6]].forEach(([z,x])=>{const g=new THREE.Group();g.position.set(x,2.95,z);const m=new THREE.Mesh(new THREE.PlaneGeometry(.35,1.5,1,6),clothM);m.position.y=-.75;g.add(m);S.add(g);cloths.push(g)});
+/* ฝุ่นลอย */
+const dN=260,dg=new THREE.BufferGeometry(),dp=new Float32Array(dN*3);
+for(let i=0;i<dN;i++){dp[i*3]=(Math.random()-.5)*3.2;dp[i*3+1]=Math.random()*2.8;dp[i*3+2]=(Math.random()-.5)*24}
+dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
+S.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0xb8c4d8,size:.025,transparent:true,opacity:.5,depthWrite:false})));
+/* ศาลพระภูมิปลายทางด้านหลัง */
+const shr=new THREE.Group();shr.position.set(1.0,0,11.3);S.add(shr);const sm=M(null,0x3a2616);
+box(.14,.9,.14,sm,0,.45,0,shr);box(.55,.45,.55,sm,0,1.05,0,shr);
+const rf=new THREE.Mesh(new THREE.ConeGeometry(.55,.4,4),new THREE.MeshStandardMaterial({color:0x6b1f14,roughness:.8}));rf.rotation.y=Math.PI/4;rf.position.y=1.5;shr.add(rf);
+const cl=new THREE.PointLight(0xff5a1a,.9,4.5,1.6);cl.position.set(0,1.1,-.5);shr.add(cl);
+[-.15,.15].forEach(x=>{const f=new THREE.Mesh(new THREE.SphereGeometry(.025,6,6),new THREE.MeshBasicMaterial({color:0xff7a2a}));f.position.set(x,.83,-.35);shr.add(f)});
+const gc=document.getElementById('grain'),gx=gc.getContext('2d');gc.width=gc.height=160;const gd=gx.createImageData(160,160);
+function grain(){const d=gd.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=Math.random()*255;d[i+3]=255}gx.putImageData(gd,0,0)}
 /* โคมไฟ */
 const lampMats=[],lamps=[];
 [-6,0,6].forEach(z=>{const l=new THREE.PointLight(0xffb868,1.3,10,1.6);l.position.set(0,2.5,z);S.add(l);lamps.push(l);
@@ -135,7 +158,7 @@ box(1.6,2.3,.08,M(wood('#241810',true,2,2)),0,1.15,12.55);
 
 /* ผี */
 const ghost=new THREE.Group();S.add(ghost);
-const wm=new THREE.MeshStandardMaterial({color:0xdcd6cc,roughness:1,emissive:0x1d1a15,side:THREE.DoubleSide}),bk=new THREE.MeshBasicMaterial({color:0x020202});
+const wm=new THREE.MeshStandardMaterial({color:0xdcd6cc,roughness:1,emissive:0x4a4a52,side:THREE.DoubleSide}),bk=new THREE.MeshBasicMaterial({color:0x020202});
 ghost.add(new THREE.Mesh(new THREE.ConeGeometry(.42,1.45,14,1,true),wm)).position.y=.73;
 ghost.add(new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),wm)).position.y=1.62;
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.185,12,10),bk);hair.position.set(0,1.64,-.04);ghost.add(hair);
@@ -146,7 +169,7 @@ ghost.visible=false;
 
 const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
 /* ---------- สิ่งผิดปกติ ---------- */
-let fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0;
+let fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0,flash=0;
 const extra=box(.14,1.2,.14,postM,1.0,.6,-6.2);extra.visible=false;
 const AN=[
  {id:'sign_text',on:()=>setSign('??')},
@@ -172,7 +195,7 @@ let loop=0,anom=null,pool=[],playing=false,locked=false,won=false,yaw=0,pitch=0,
 const pos=new THREE.Vector3(0,0,0),keys={};
 function msg(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(msg._t);msg._t=setTimeout(()=>m.classList.remove('show'),2200)}
 function setup(forceNormal){
-  setSign(String(loop));signs.forEach(s=>s.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;S.fog.density=.11+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
+  setSign(String(loop));signs.forEach(s=>s.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;stains();S.fog.density=.11+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
   posts.forEach(p=>p.visible=true);lampC.set(0xffb868);lampI=1;
   if(forceNormal||loop===0||Math.random()<.22)anom=null;
   else{const sub=Math.random()<Math.min(.85,loop*.16);if(!pool.length)pool=shuffle([...AN]);
@@ -215,9 +238,14 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
 
 /* ---------- วนเฟรม ---------- */
-const clock=new THREE.Clock();let bob=0;
+const clock=new THREE.Clock();let bob=0,fr=0;
 function tick(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  if((fr++%3)===0)grain();
+  cloths.forEach((c,i)=>{c.rotation.z=Math.sin(t*.8+i*2)*.08;c.rotation.x=Math.sin(t*.6+i)*.06});
+  {const a=dg.attributes.position.array;for(let i=0;i<dN;i++){a[i*3+1]+=Math.sin(t+i)*.0008;a[i*3]+=Math.sin(t*.3+i*3)*.0006}dg.attributes.position.needsUpdate=true}
+  cl.intensity=.8+Math.sin(t*17)*.2*Math.sin(t*5.1);
+  if(flash>0)flash-=dt*2.2;moon.intensity=.45+Math.max(0,flash)*2.4*(Math.sin(t*60)>0?1:.4);
   if(playing&&!locked){
     const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
     if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;
@@ -238,7 +266,7 @@ function tick(){
     if(!locked){if(pos.z<-11.6)reach('front');else if(pos.z>11.6)reach('back')}
   }
   if(echo&&playing&&Math.random()<dt*.45)noise(.12,260,.4);
-  shake=Math.max(0,shake-dt*(locked?.6:1.5));const sh=shake*.06;cam.position.set(pos.x+(Math.random()-.5)*sh,1.6+Math.sin(bob)*.03+(Math.random()-.5)*sh,pos.z);cam.rotation.set(pitch+(Math.random()-.5)*sh*.4,yaw,0);if(!stalk)$('pulse').style.opacity=0;
+  shake=Math.max(0,shake-dt*(locked?.6:1.5));const sh=shake*.06;cam.position.set(pos.x+(Math.random()-.5)*sh,1.6+Math.sin(bob)*.03+(Math.random()-.5)*sh,pos.z);cam.rotation.set(pitch+Math.sin(t*1.3)*.006+(Math.random()-.5)*sh*.4,yaw+Math.sin(t*.7)*.004,0);if(!stalk)$('pulse').style.opacity=0;
   hub.rotation.z+=fanSpeed*dt;
   doorA+=((doorOpen?doorMax:0)-doorA)*Math.min(1,dt*2);doorP.rotation.y=doorA;glow.visible=doorOpen;doorLight.intensity=doorOpen?(doorMax<.5?.5:1.6):0;
   if(lampBlink>0)lampBlink-=dt;const fk=lampI*(.88+.12*Math.sin(t*23)*Math.sin(t*7.3))*(lampBlink>0?0:1);
