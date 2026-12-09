@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ชานเรือนวนลูป 3D</title>
+<title>โรงพยาบาลวนลูป 3D</title>
 <style>
-:root{--ink:#e8dcc4;--gold:#c49a5e;--blood:#c93b3b}
+:root{--ink:#dfe9e5;--gold:#7fcfbd;--blood:#c93b3b}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);font-family:"Noto Serif Thai","Sarabun",serif;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;font-size:15px;pointer-events:none;text-shadow:0 2px 8px #000}
@@ -22,7 +22,7 @@ canvas{display:block;width:100%;height:100%}
 @keyframes shk{0%{transform:translate(0,0) scale(1.05)}25%{transform:translate(-8px,5px) scale(1.12)}50%{transform:translate(7px,-6px) scale(1.08)}75%{transform:translate(-5px,-7px) scale(1.14)}100%{transform:translate(6px,6px) scale(1.06)}}
 #start{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.8;cursor:pointer;padding:24px}
 #start h1{margin:0 0 10px;font-size:clamp(30px,6vw,52px);font-weight:700;letter-spacing:.02em}
-#start p{margin:4px 0;max-width:520px;color:#bdb29c}
+#start p{margin:4px 0;max-width:520px;color:#a8b9b3}
 #start b{color:var(--gold)}
 #stam{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);width:170px;height:5px;background:rgba(255,255,255,.12);opacity:0;transition:opacity .3s;pointer-events:none}#stam i{display:block;height:100%;width:100%;background:var(--gold)}
 #go{margin-top:18px;padding:10px 26px;border:1px solid var(--gold);color:var(--gold)}
@@ -32,8 +32,8 @@ canvas{display:block;width:100%;height:100%}
 <div id="hud"><div>ผ่านแล้ว <b id="loop">0</b> / <span id="tgt">8</span> รอบ</div><div>สถิติสูงสุด <b id="best">0</b></div></div>
 <div id="msg"></div><div id="fade"></div><canvas id="grain"></canvas><div id="vig"></div><div id="pulse"></div><div id="stam"><i></i></div><div id="scare"></div>
 <div id="start">
-  <h1 id="title">ชานเรือนวนลูป</h1>
-  <p>ถ้าชานเรือน<b>ปกติ</b> เดินหน้าไปสุดทาง<br>ถ้าเจอ<b>สิ่งผิดปกติ</b> หันหลังแล้วเดินกลับไปสุดทางอีกด้าน</p>
+  <h1 id="title">โรงพยาบาลวนลูป</h1>
+  <p>ถ้าทางเดินโรงพยาบาล<b>ปกติ</b> เดินหน้าไปสุดทาง<br>ถ้าเจอ<b>สิ่งผิดปกติ</b> หันหลังแล้วเดินกลับไปสุดทางอีกด้าน</p>
   <p>เดิน <b>W A S D</b> หรือลูกศร · มองรอบตัวด้วยเมาส์ · พลาดแล้วเริ่มรอบ 0 ใหม่</p>
   <p>อยู่ในรอบนานเกินไป <b>ผีจะเดินเข้ามาหา</b> ถูกจับได้ก็จบ · เสียงเคาะ ไฟดับ ฟ้าแลบ และรอยมือบนผนังเป็นแค่บรรยากาศ ไม่นับเป็นสิ่งผิดปกติ</p>
   <p><b>Space</b> กระโดด (ข้ามของเตี้ยๆ ได้) · ค้าง <b>C</b> ย่อตัว (เดินช้า เงียบ ย่อตัวนิ่งๆ ผีจะลังเล)</p>
@@ -60,12 +60,12 @@ function tone(f,d,v,type='sine'){if(!AC)return;const o=AC.createOscillator(),g=A
 function audioInit(){
   if(AC){AC.resume();return}
   AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
-  [55,55.8,82.4].forEach(f=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.045;o.connect(g).connect(master);o.start()});
+  [55,55.8,82.4,120,120.6].forEach(f=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=f>100?.012:.045;o.connect(g).connect(master);o.start()});
   const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
   const w=AC.createBufferSource();w.buffer=b;w.loop=true;const q=AC.createBiquadFilter();q.type='lowpass';q.frequency.value=380;const g=AC.createGain();g.gain.value=.06;w.connect(q).connect(g).connect(master);w.start();
-  (function creak(){setTimeout(()=>{if(AC&&playing){const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,AC.currentTime);o.frequency.exponentialRampToValueAtTime(55,AC.currentTime+.5);gg.gain.setValueAtTime(.025,AC.currentTime);gg.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.5);o.connect(gg).connect(master);o.start();o.stop(AC.currentTime+.5)}creak()},6000+Math.random()*9000)})();
+  (function beep(){setTimeout(()=>{if(AC&&playing){const n=2+Math.floor(Math.random()*4);for(let k=0;k<n;k++)setTimeout(()=>tone(960,.11,.035),k*900)}beep()},7000+Math.random()*9000)})();
 }
-const step=()=>noise(.12,280+Math.random()*160,.5*(1-.75*crouch));
+const step=()=>noise(.09,520+Math.random()*260,.45*(1-.75*crouch));
 /* รูปผีตอนพลาด: วางไฟล์ไว้ที่ assets/ghost1.jpg, ghost2.jpg, ghost3.jpg ถ้าไม่มีไฟล์จะใช้หน้าผีที่วาดเอง */
 const okImgs=[];['assets/ghost1.jpg','assets/ghost2.jpg','assets/ghost3.jpg'].forEach(src=>{const im=new Image();im.onload=()=>okImgs.push(im);im.src=src});
 function faceCanvas(){const c=document.createElement('canvas');c.width=480;c.height=640;const g=c.getContext('2d');
@@ -84,98 +84,151 @@ function scare(){noise(.9,1800,1.1,'bandpass');tone(88,.8,.25,'sawtooth');tone(9
 
 /* ---------- ฉาก ---------- */
 const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.filter='contrast(1.12) saturate(.8)';
-const S=new THREE.Scene();S.background=new THREE.Color(0x03050a);S.fog=new THREE.FogExp2(0x03050a,.075);
+const S=new THREE.Scene();S.background=new THREE.Color(0x030605);S.fog=new THREE.FogExp2(0x030605,.075);
 const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,60);cam.rotation.order='YXZ';S.add(cam);
-const fl=new THREE.SpotLight(0xffe2b8,.8,16,.6,.8,1.4);fl.position.set(0,0,0);fl.target.position.set(0,0,-1);cam.add(fl,fl.target);
-S.add(new THREE.AmbientLight(0x1a2030,.55));
+const fl=new THREE.SpotLight(0xeaf6f1,.8,16,.6,.8,1.4);fl.position.set(0,0,0);fl.target.position.set(0,0,-1);cam.add(fl,fl.target);
+S.add(new THREE.AmbientLight(0x24342f,.7));
 const moon=new THREE.DirectionalLight(0x4d6fb0,.45);moon.position.set(8,6,2);S.add(moon);
 
-function wood(base,vertical,rx,ry){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);
-  for(let i=0;i<1500;i++){g.fillStyle='rgba(0,0,0,'+Math.random()*.14+')';vertical?g.fillRect(Math.random()*256,Math.random()*256,1,28):g.fillRect(Math.random()*256,Math.random()*256,28,1)}
-  g.fillStyle='rgba(0,0,0,.55)';for(let i=0;i<8;i++)vertical?g.fillRect(i*32,0,2,256):g.fillRect(0,i*32,256,2);
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
+/* ===== ฉากภายในโรงพยาบาล: ทางเดินตึกผู้ป่วยในตอนกลางคืน ===== */
+function tex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;return t}
+const speck=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle='rgba(0,0,0,'+Math.random()*a+')';g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}};
+const put=(parent,mesh,x,y,z)=>{mesh.position.set(x,y,z);parent.add(mesh);return mesh};
+/* กระเบื้องยางพื้น: 4x4 แผ่นต่อ 1.2 ม. */
+const floorTex=()=>tex(256,256,(g,w,h)=>{
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){const v=104+((x+y)%2?9:0)+Math.random()*10;g.fillStyle='rgb('+(v-10)+','+(v+2)+','+v+')';g.fillRect(x*64,y*64,64,64)}
+  g.strokeStyle='rgba(18,26,24,.85)';g.lineWidth=2;g.beginPath();for(let i=0;i<=4;i++){g.moveTo(i*64,0);g.lineTo(i*64,256);g.moveTo(0,i*64);g.lineTo(256,i*64)}g.stroke();
+  speck(g,w,h,900,.12);
+  for(let i=0;i<5;i++){g.fillStyle='rgba(20,30,18,'+(.06+Math.random()*.08)+')';g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,8+Math.random()*18,5+Math.random()*10,Math.random()*3,0,7);g.fill()}
+},4,36.7);
+/* ผนังสีเขียวอ่อน แถบล่างเขียวเข้ม (สูงประมาณ 1.2 ม.) */
+const wallTex=rx=>tex(256,256,(g,w,h)=>{
+  g.fillStyle='#8fa398';g.fillRect(0,0,w,h);speck(g,w,h,500,.06);
+  g.fillStyle='#4d6a62';g.fillRect(0,152,w,104);
+  g.fillStyle='#d8e3de';g.fillRect(0,146,w,6);
+  g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,152,w,2);
+  g.fillStyle='rgba(0,0,0,.2)';g.fillRect(0,0,2,256);
+  for(let i=0;i<7;i++){g.fillStyle='rgba(30,40,20,'+(.04+Math.random()*.06)+')';g.fillRect(Math.random()*w,Math.random()*140,2+Math.random()*3,20+Math.random()*80)}
+},rx,1);
+/* เพดานยิปซัมบอร์ดแบบฝ้าทีบาร์ */
+const ceilTex=()=>tex(256,256,(g,w,h)=>{
+  g.fillStyle='#9aa39f';g.fillRect(0,0,w,h);speck(g,w,h,1200,.1);
+  g.strokeStyle='rgba(35,40,40,.9)';g.lineWidth=4;g.strokeRect(0,0,w,h);g.beginPath();g.moveTo(128,0);g.lineTo(128,256);g.moveTo(0,128);g.lineTo(256,128);g.stroke();
+},4,36.7);
+const doorTex=c=>tex(128,256,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);speck(g,w,h,400,.1);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=3;g.strokeRect(10,14,w-20,h-28)},1,1);
+
 const M=(map,col)=>new THREE.MeshStandardMaterial({map,color:col||0xffffff,roughness:.92});
 const box=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(p||S).add(o);return o};
 const plane=(w,h,m,x,y,z,ry,rx)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,0);S.add(o);return o};
 
-const LEN=44,HL=22,WID=4.8,HW=2.4,WX=-(HW-.05); /* ยาว 44 ม. กว้าง 4.8 ม. (เดิม 26 x 3.6) */
-const floorM=M(wood('#3a2a1c',true,4,22)),wallM=M(wood('#2e2116',true,22,1)),darkM=M(wood('#1d140d',false,1,1)),postM=M(null,0x2a1c12);
+const LEN=44,HL=22,WID=4.8,HW=2.4,WX=-(HW-.05); /* ยาว 44 ม. กว้าง 4.8 ม. */
+const LAMP=0xdcefe6; /* ไฟฟลูออเรสเซนต์สีขาวเขียวเย็น */
+const floorM=new THREE.MeshStandardMaterial({map:floorTex(),roughness:.38,metalness:.05});
+const wallM=M(wallTex(22)),wallEndM=M(wallTex(2.4)),ceilM=M(ceilTex());
+const postM=new THREE.MeshStandardMaterial({color:0x5a6561,roughness:.55,metalness:.4});
+const metal=new THREE.MeshStandardMaterial({color:0xb5bfbb,roughness:.5,metalness:.55});
+const frameM=M(null,0xa9b6b0),whiteM=M(null,0xdfe5e2),vinylM=M(null,0x2f5f6b);
+const glassM=new THREE.MeshBasicMaterial({color:0x08120f}),plateM=new THREE.MeshBasicMaterial({color:0xcfd9d4});
+const wardM=M(doorTex('#5d7a86'));
+
 plane(WID,LEN,floorM,0,0,0,0,-Math.PI/2);
-plane(WID,LEN,darkM,0,3,0,0,Math.PI/2);
-plane(LEN,3,wallM,WX,1.5,0,Math.PI/2);
-plane(WID,3,wallM,0,1.5,-(HL-.3),0);
-plane(WID,3,wallM,0,1.5,HL-.3,Math.PI);
-for(let z=-21;z<=21;z+=3)box(WID,.14,.16,postM,0,2.93,z);
-[-16,-5,4,15].forEach(z=>{box(.08,1.1,1.3,M(null,0x3b2a1a),WX+.03,1.5,z);box(.05,.95,1.1,new THREE.MeshBasicMaterial({color:0x010101}),WX+.06,1.5,z)});
-box(.1,.07,LEN,postM,HW-.25,.55,0);box(.1,.07,LEN,postM,HW-.25,1.0,0);
-const posts=[];for(let z=-19.8,i=0;z<=19.9;z+=2.2,i++)posts.push(box(.14,1.2,.14,postM,HW-.25,.6,z));
+plane(WID,LEN,ceilM,0,3,0,0,Math.PI/2);
+plane(LEN,3,wallM,WX,1.5,0,Math.PI/2);          /* ผนังซ้าย */
+plane(LEN,3,wallM,HW-.05,1.5,0,-Math.PI/2);     /* ผนังขวา */
+plane(WID,3,wallEndM,0,1.5,-(HL-.3),0);
+plane(WID,3,wallEndM,0,1.5,HL-.3,Math.PI);
+plane(.14,LEN-1,new THREE.MeshStandardMaterial({color:0x2c7a5e,roughness:.5}),.9,.006,0,0,-Math.PI/2); /* เส้นนำทางสีเขียวบนพื้น */
+box(.32,.22,LEN-1,M(null,0x7d8782),1.55,2.88,0); /* ท่อลมแอร์บนเพดาน */
+
+/* หน้าต่างผนังซ้าย (มองเห็นแต่ความมืดข้างนอก) */
+[-16,-5,4,15].forEach(z=>{box(.08,1.1,1.3,frameM,WX+.03,1.5,z);box(.05,.95,1.1,new THREE.MeshBasicMaterial({color:0x020608}),WX+.06,1.5,z)});
+/* ผนังขวา: ราวจับ เสาเหลี่ยมติดผนัง (posts ใช้เป็นสิ่งผิดปกติ "เสาหาย") */
+box(.05,.06,LEN-1,metal,HW-.2,.9,0);
+const pilM=M(null,0x9db0a7),posts=[];for(let z=-19.8,i=0;z<=19.9;z+=2.2,i++)posts.push(box(.2,3,.12,pilM,HW-.11,1.5,z));
+/* ประตูห้องผู้ป่วยฝั่งขวา (ปิดตายถาวร) วางกลางช่องระหว่างเสา */
+[-16.5,-7.7,1.1,9.9].forEach(z=>{
+  box(.08,2.3,1.2,frameM,HW-.03,1.15,z);box(.04,2.1,1,wardM,HW-.09,1.05,z);
+  box(.01,.45,.25,glassM,HW-.115,1.5,z);box(.01,.1,.22,plateM,HW-.115,1.85,z);box(.06,.03,.14,metal,HW-.12,1.0,z+.34)});
+/* ที่ล้างมือแอลกอฮอล์ และถังดับเพลิง */
+box(.09,.22,.07,whiteM,HW-.1,1.25,-12.2);box(.05,.04,.075,new THREE.MeshBasicMaterial({color:0x2fbf7a}),HW-.1,1.12,-12.2);
+{const ex=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.45,10),new THREE.MeshStandardMaterial({color:0xa01818,roughness:.5,metalness:.3}));ex.position.set(HW-.13,.62,-3.3);S.add(ex);box(.04,.08,.04,metal,HW-.13,.88,-3.3)}
 
 /* รอยมือเลือดบนผนัง (เพิ่มตามรอบ) */
 const stc=document.createElement('canvas');stc.width=3456;stc.height=240;const sx=stc.getContext('2d'),stTex=new THREE.CanvasTexture(stc);
 const marks=Array.from({length:60},()=>({x:Math.random()*3456,y:50+Math.random()*130,r:.7+Math.random()*.6,rot:(Math.random()-.5)*.8}));
 function stains(){sx.clearRect(0,0,3456,240);const n=Math.min(60,loop*6);for(let i=0;i<n;i++){const m=marks[i];sx.save();sx.translate(m.x,m.y);sx.rotate(m.rot);sx.scale(m.r,m.r);sx.fillStyle='rgba(95,8,8,.65)';sx.beginPath();sx.ellipse(0,0,22,28,0,0,7);sx.fill();for(let f=-2;f<=2;f++){sx.save();sx.rotate(f*.3);sx.fillRect(-3,-62,6,40);sx.restore()}sx.fillRect(-10,28,20,10+Math.random()*60);sx.restore()}stTex.needsUpdate=true}
 plane(LEN,3,new THREE.MeshStandardMaterial({map:stTex,transparent:true,roughness:1}),WX+.01,1.5,0,Math.PI/2);
-/* ผ้าขาวแขวนไกว */
-const cloths=[],clothM=new THREE.MeshStandardMaterial({color:0xbdb8ac,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.72});
+/* ผ้าม่านกั้นเตียงและผ้าปูที่นอนแขวนไกว */
+const cloths=[],clothM=new THREE.MeshStandardMaterial({color:0x9fb9b0,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.62});
 [[-19,.7],[-15.5,-1.3],[-9,-1.1],[-6,1.2],[-3.5,1.0],[2.5,-1.2],[7.5,.9],[10.5,-.6],[13.5,-1.0],[18,.8]].forEach(([z,x])=>{const g=new THREE.Group();g.position.set(x,2.95,z);const m=new THREE.Mesh(new THREE.PlaneGeometry(.35,1.5,1,6),clothM);m.position.y=-.75;g.add(m);S.add(g);cloths.push(g)});
 /* ฝุ่นลอย */
 const dN=450,dg=new THREE.BufferGeometry(),dp=new Float32Array(dN*3);
 for(let i=0;i<dN;i++){dp[i*3]=(Math.random()-.5)*WID;dp[i*3+1]=Math.random()*2.8;dp[i*3+2]=(Math.random()-.5)*(LEN-2)}
 dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
 S.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0xb8c4d8,size:.025,transparent:true,opacity:.5,depthWrite:false})));
-/* ศาลพระภูมิปลายทางด้านหลัง */
-const shr=new THREE.Group();shr.position.set(1.4,0,HL-1.7);S.add(shr);const sm=M(null,0x3a2616);
-box(.14,.9,.14,sm,0,.45,0,shr);box(.55,.45,.55,sm,0,1.05,0,shr);
-const rf=new THREE.Mesh(new THREE.ConeGeometry(.55,.4,4),new THREE.MeshStandardMaterial({color:0x6b1f14,roughness:.8}));rf.rotation.y=Math.PI/4;rf.position.y=1.5;shr.add(rf);
-const cl=new THREE.PointLight(0xff5a1a,.9,4.5,1.6);cl.position.set(0,1.1,-.5);shr.add(cl);
-[-.15,.15].forEach(x=>{const f=new THREE.Mesh(new THREE.SphereGeometry(.025,6,6),new THREE.MeshBasicMaterial({color:0xff7a2a}));f.position.set(x,.83,-.35);shr.add(f)});
+
+/* รถเข็นกู้ชีพ (crash cart) ปลายทางด้านหลัง: ไฟจอมอนิเตอร์กะพริบเป็นแสงเขียว */
+const shr=new THREE.Group();shr.position.set(1.4,0,HL-1.7);S.add(shr);
+const redM=new THREE.MeshStandardMaterial({color:0x8e1a1a,roughness:.55,metalness:.2}),darkM2=M(null,0x1b1f1e);
+box(.62,.8,.5,redM,0,.5,0,shr);box(.68,.04,.56,metal,0,.92,0,shr);box(.32,.2,.26,darkM2,0,1.04,0,shr);
+[.3,.5,.7].forEach(y=>box(.5,.015,.01,darkM2,0,y,-.255,shr));
+[[-.26,-.2],[.26,-.2],[-.26,.2],[.26,.2]].forEach(([x,z])=>put(shr,new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),darkM2),x,.05,z));
+{const scr=new THREE.Mesh(new THREE.PlaneGeometry(.22,.12),new THREE.MeshBasicMaterial({color:0x39ff9a}));scr.position.set(0,1.06,-.133);scr.rotation.y=Math.PI;shr.add(scr)}
+const cl=new THREE.PointLight(0x55ffaa,.9,4.5,1.6);cl.position.set(0,1.1,-.5);shr.add(cl);
+[[-.08,0x39ff9a],[.08,0xff3030]].forEach(([x,c])=>put(shr,new THREE.Mesh(new THREE.SphereGeometry(.018,6,6),new THREE.MeshBasicMaterial({color:c})),x,.99,-.14));
+
 const gc=document.getElementById('grain'),gx=gc.getContext('2d');gc.width=gc.height=160;const gd=gx.createImageData(160,160);
 function grain(){const d=gd.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=Math.random()*255;d[i+3]=255}gx.putImageData(gd,0,0)}
-/* โคมไฟ */
+/* ไฟแผงฟลูออเรสเซนต์บนเพดาน */
 const lampMats=[],lamps=[];
-[-16,-8,0,8,16].forEach(z=>{const l=new THREE.PointLight(0xffb868,1.3,10,1.6);l.position.set(0,2.5,z);S.add(l);lamps.push(l);
-  const m=new THREE.MeshBasicMaterial({color:0xffb868});lampMats.push(m);const b=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),m);b.position.set(0,2.5,z);S.add(b);box(.02,.45,.02,postM,0,2.78,z)});
-let lampC=new THREE.Color(0xffb868),lampI=1;
+[-16,-8,0,8,16].forEach(z=>{const l=new THREE.PointLight(LAMP,1.3,10,1.6);l.position.set(0,2.5,z);S.add(l);lamps.push(l);
+  const m=new THREE.MeshBasicMaterial({color:LAMP});lampMats.push(m);const b=new THREE.Mesh(new THREE.BoxGeometry(.7,.04,1.3),m);b.position.set(0,2.97,z);S.add(b)});
+let lampC=new THREE.Color(LAMP),lampI=1;
 
-/* ป้ายเลข */
+/* ป้ายบอกชั้นแขวนจากเพดาน */
 const sc=document.createElement('canvas');sc.width=256;sc.height=140;const sg=sc.getContext('2d'),sTex=new THREE.CanvasTexture(sc);
-function setSign(t){sg.fillStyle='#2b1d12';sg.fillRect(0,0,256,140);sg.strokeStyle='#8a6a43';sg.lineWidth=6;sg.strokeRect(6,6,244,128);sg.fillStyle='#e6cf9e';sg.font='bold 84px serif';sg.textAlign='center';sg.textBaseline='middle';sg.fillText(t,128,76);sTex.needsUpdate=true}
+function setSign(t){sg.fillStyle='#0f4c6e';sg.fillRect(0,0,256,140);sg.strokeStyle='#d7ecf2';sg.lineWidth=6;sg.strokeRect(6,6,244,128);
+  sg.fillStyle='#e8f6fa';sg.fillRect(26,50,10,34);sg.fillRect(14,62,34,10);
+  sg.font='bold 84px "Sarabun","Noto Sans Thai",sans-serif';sg.textAlign='center';sg.textBaseline='middle';sg.fillText(t,152,76);sTex.needsUpdate=true}
 const signMat=new THREE.MeshBasicMaterial({map:sTex,color:0xbbbbbb}),signs=[];
 [[-11,0],[11,Math.PI]].forEach(([z,ry])=>{const s=plane(1.1,.6,signMat,0,2.2,z,ry);signs.push(s);box(.02,.5,.02,postM,-.4,2.65,z);box(.02,.5,.02,postM,.4,2.65,z)});
 
-/* พัดลมตั้งพื้น */
+/* พัดลมตั้งพื้น (หอผู้ป่วยไทยมักมีพัดลมตั้งพื้นตามทางเดิน) */
 const fanG=new THREE.Group();fanG.position.set(-1.8,0,-3);S.add(fanG);
-const metal=new THREE.MeshStandardMaterial({color:0x7a6a58,roughness:.6,metalness:.5});
-fanG.add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.1,8),metal)).position.y=.55;
-fanG.add(new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.05,12),metal)).position.y=.02;
+put(fanG,new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.1,8),metal),0,.55,0);
+put(fanG,new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.05,12),metal),0,.025,0);
 const hub=new THREE.Group();hub.position.y=1.15;fanG.add(hub);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(.33,.012,6,24),metal);ring.position.y=1.15;fanG.add(ring);
+put(fanG,new THREE.Mesh(new THREE.TorusGeometry(.33,.012,6,24),metal),0,1.15,0);
 for(let k=0;k<3;k++){const p=new THREE.Group();p.rotation.z=k*2.094;const b=new THREE.Mesh(new THREE.BoxGeometry(.1,.3,.01),metal);b.position.y=.17;p.add(b);hub.add(p)}
 fanG.rotation.y=.5;
 
-/* ขันน้ำทองเหลือง */
-const basin=new THREE.Mesh(new THREE.CylinderGeometry(.34,.2,.16,20),new THREE.MeshStandardMaterial({color:0xb88a3b,metalness:.85,roughness:.35}));
-basin.position.set(.1,.08,-4.2);S.add(basin);
+/* ถังไม้ถูพื้นสีเหลือง (สิ่งผิดปกติ "ของวางขวางทาง") */
+const basin=new THREE.Group();basin.position.set(.1,0,-4.2);S.add(basin);
+const yelM=new THREE.MeshStandardMaterial({color:0xd8b21c,roughness:.6});
+put(basin,new THREE.Mesh(new THREE.CylinderGeometry(.24,.19,.42,16),yelM),0,.21,0);
+{const st=put(basin,new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1.25,6),metal),.08,.75,0);st.rotation.z=-.22}
+put(basin,new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,.1,8),M(null,0x8a8f8c)),.2,.46,0);
 
-/* ประตูหน้า */
+/* ประตูหน้า (ประตูบานเปิดสีเขียวเทา) พร้อมป้ายทางออก */
 const doorP=new THREE.Group();doorP.position.set(-.8,0,-(HL-.5));S.add(doorP);
-box(1.6,2.3,.08,M(wood('#33241a',true,2,2)),.8,1.15,0,doorP);
+box(1.6,2.3,.08,M(doorTex('#6f857d')),.8,1.15,0,doorP);box(.3,.5,.01,glassM,.8,1.6,.045,doorP);
 const glow=plane(1.6,2.3,new THREE.MeshBasicMaterial({color:0x8a0d0d}),0,1.15,-(HL-.38),0);
 const doorLight=new THREE.PointLight(0xff2010,0,7);doorLight.position.set(0,1.4,-(HL-1));S.add(doorLight);
-box(1.6,2.3,.08,M(wood('#241810',true,2,2)),0,1.15,HL-.45);
+box(1.6,2.3,.08,M(doorTex('#56695f')),0,1.15,HL-.45);box(.3,.5,.01,glassM,0,1.6,HL-.5);
+const exitSign=(z,ry)=>{const c=document.createElement('canvas');c.width=256;c.height=80;const g=c.getContext('2d');g.fillStyle='#0b6b3a';g.fillRect(0,0,256,80);g.fillStyle='#e8fff0';g.font='bold 44px "Sarabun","Noto Sans Thai",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ทางออก',128,42);plane(.8,.25,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:0xcccccc}),0,2.55,z,ry)};
+exitSign(-(HL-.36),0);exitSign(HL-.36,Math.PI);
 
-/* ===== ของตกแต่งเพิ่ม: ประตูห้อง กรอบรูป โอ่งน้ำ กระถางต้นไม้ ม้านั่ง เก้าอี้โยก ===== */
+/* ===== ของตกแต่งเพิ่ม: ประตูห้อง รูปบุคลากร ถังออกซิเจน เตียงเข็น เสาน้ำเกลือ ม้านั่งรอตรวจ รถเข็นนั่ง ===== */
 const obst=[],addObst=(o,r,h=9)=>obst.push([o,r,h]),blocked=(x,z)=>obst.some(([o,r,h])=>o.visible&&jy<h&&Math.hypot(x-o.position.x,z-o.position.z)<r);
 addObst(fanG,.45);addObst(basin,.55,.2);addObst(shr,.6);
-const woodM=M(null,0x4a3322),brass=new THREE.MeshStandardMaterial({color:0xb88a3b,metalness:.8,roughness:.4});
-/* 1) ประตูห้องริมผนังซ้าย */
+/* 1) ประตูห้องริมผนังซ้าย (ใช้ในด่านหนีผี) */
 let roomHinge=null;const roomDoors=[];
 [-11,-1,10,-18].forEach((z,i)=>{
-  box(.08,2.3,1.2,postM,WX+.03,1.15,z);
+  box(.08,2.3,1.2,frameM,WX+.03,1.15,z);
   const rec=plane(1,2.1,new THREE.MeshBasicMaterial({color:0x010101}),WX+.075,1.05,z,Math.PI/2);
   const h=new THREE.Group();h.position.set(WX+.12,0,z-.5);S.add(h);
-  box(.05,2.1,1,M(wood('#2a1d13',true,1,1)),0,1.05,.5,h);
-  const k=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),brass);k.position.set(.05,1.0,.85);h.add(k);
+  box(.05,2.1,1,wardM,0,1.05,.5,h);
+  box(.06,.03,.14,metal,.05,1.0,.84,h);box(.012,.45,.25,glassM,.028,1.5,.5,h);box(.012,.1,.22,plateM,.028,1.85,.5,h);
   const strip=plane(.8,.9,new THREE.MeshBasicMaterial({color:0xffa640,transparent:true,opacity:.5,depthWrite:false}),WX+.55,.015,z,0,-Math.PI/2);strip.visible=false;
   roomDoors.push({z,hinge:h,rec,strip});
   if(i===1)roomHinge=h;
@@ -183,33 +236,50 @@ let roomHinge=null;const roomDoors=[];
 /* แสงลอดใต้ประตูปลายทาง + ไฟบอกประตูจริง (ใช้ในด่านหนีผี) */
 const endStrip=plane(1.4,.7,new THREE.MeshBasicMaterial({color:0xffa640,transparent:true,opacity:.5,depthWrite:false}),0,.015,-(HL-1.3),0,-Math.PI/2);endStrip.visible=false;
 const chaseLight=new THREE.PointLight(0xffb060,0,5,1.6);S.add(chaseLight);
-/* 2) กรอบรูปบนผนัง */
+/* 2) กรอบรูปบุคลากรบนผนังซ้าย (กลับหัวได้ = สิ่งผิดปกติ) */
 const pc=document.createElement('canvas');pc.width=128;pc.height=170;const pg=pc.getContext('2d');
-{const gr=pg.createRadialGradient(64,70,10,64,70,95);gr.addColorStop(0,'#6b5a42');gr.addColorStop(1,'#1c150e');pg.fillStyle=gr;pg.fillRect(0,0,128,170);
- pg.fillStyle='#0f0b08';pg.beginPath();pg.ellipse(64,168,54,50,0,Math.PI,0);pg.fill();
- pg.fillStyle='#b9aa8e';pg.beginPath();pg.ellipse(64,72,24,31,0,0,7);pg.fill();
+{const gr=pg.createRadialGradient(64,70,10,64,70,95);gr.addColorStop(0,'#b9c5bf');gr.addColorStop(1,'#56635d');pg.fillStyle=gr;pg.fillRect(0,0,128,170);
+ pg.fillStyle='#e7ece9';pg.beginPath();pg.ellipse(64,168,54,50,0,Math.PI,0);pg.fill();
+ pg.strokeStyle='#5a6a64';pg.lineWidth=3;pg.beginPath();pg.moveTo(48,122);pg.lineTo(64,150);pg.lineTo(80,122);pg.stroke();
+ pg.fillStyle='#c4b3a0';pg.beginPath();pg.ellipse(64,72,24,31,0,0,7);pg.fill();
  pg.fillStyle='#0a0705';pg.beginPath();pg.ellipse(64,52,28,24,0,Math.PI,0);pg.fill();pg.fillRect(36,52,10,46);pg.fillRect(82,52,10,46);
  pg.fillStyle='#050403';[52,76].forEach(x=>{pg.beginPath();pg.ellipse(x,74,5,3.5,0,0,7);pg.fill()})}
 const pMat=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(pc),roughness:1}),portraits=[];
 [-19,-8,2.5,7.5,12.5].forEach(z=>{const g=new THREE.Group();g.position.set(WX+.06,1.65,z);g.rotation.y=Math.PI/2;S.add(g);
-  box(.62,.78,.05,woodM,0,0,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(.5,.66),pMat);p.position.z=.03;g.add(p);portraits.push(g)});
-/* 3) โอ่งน้ำริมระเบียง */
-const jarGeo=new THREE.LatheGeometry([[0,0],[.16,0],[.27,.18],[.32,.42],[.27,.62],[.18,.72],[.22,.8],[.2,.84],[0,.84]].map(p=>new THREE.Vector2(p[0],p[1])),16);
-const jarM=new THREE.MeshStandardMaterial({color:0x2f3a34,roughness:.45,metalness:.1,side:THREE.DoubleSide});
-[-15,6,17].forEach(z=>{const j=new THREE.Mesh(jarGeo,jarM);j.position.set(HW-.55,0,z);S.add(j);addObst(j,.55)});
-/* 4) กระถางต้นไม้ริมผนัง */
-const leafM=new THREE.MeshStandardMaterial({color:0x1f3320,roughness:.9,side:THREE.DoubleSide}),potM=M(null,0x5a3a26);
-[-19.5,7,19].forEach(z=>{const g=new THREE.Group();g.position.set(WX+.45,0,z);S.add(g);
-  g.add(new THREE.Mesh(new THREE.CylinderGeometry(.2,.15,.34,12),potM)).position.y=.17;
-  for(let k=0;k<8;k++){const lf=new THREE.Mesh(new THREE.ConeGeometry(.07,.9,4),leafM),a=k/8*Math.PI*2;lf.position.set(Math.cos(a)*.18,.75,Math.sin(a)*.18);lf.rotation.z=-Math.cos(a)*.55;lf.rotation.x=Math.sin(a)*.55;g.add(lf)}
-  addObst(g,.5)});
-/* 5) ม้านั่งไม้ยาว */
-[-9.5,13].forEach(z=>{const b=new THREE.Group();b.position.set(HW-.85,0,z);S.add(b);
-  box(.5,.06,1.6,woodM,0,.42,0,b);[[-.2,-.7],[.2,-.7],[-.2,.7],[.2,.7]].forEach(([x,zz])=>box(.07,.4,.07,postM,x,.2,zz,b));addObst(b,.8,.45)});
-/* 6) เก้าอี้โยก (ปกติอยู่นิ่ง จะโยกเองเมื่อเป็นสิ่งผิดปกติ) */
+  box(.62,.78,.05,frameM,0,0,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(.5,.66),pMat);p.position.z=.03;g.add(p);portraits.push(g)});
+/* 3) ถังออกซิเจนริมผนังขวา */
+const tankM=new THREE.MeshStandardMaterial({color:0x2e7d5b,roughness:.4,metalness:.4});
+[-15,6,17].forEach(z=>{const g=new THREE.Group();g.position.set(HW-.3,0,z);S.add(g);
+  put(g,new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,1.15,12),tankM),0,.6,0);put(g,new THREE.Mesh(new THREE.SphereGeometry(.1,12,8),tankM),0,1.18,0);box(.06,.1,.06,metal,0,1.32,0,g);
+  addObst(g,.35)});
+/* 4) เตียงเข็นจอดริมผนังซ้าย มีผ้าคลุมร่าง และเสาน้ำเกลือ */
+function mkIV(){const g=new THREE.Group();
+  put(g,new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.9,6),metal),0,.95,0);
+  put(g,new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.03,10),metal),0,.02,0);
+  put(g,new THREE.Mesh(new THREE.BoxGeometry(.3,.02,.02),metal),0,1.9,0);
+  put(g,new THREE.Mesh(new THREE.BoxGeometry(.12,.22,.04),new THREE.MeshStandardMaterial({color:0xcfd9a8,roughness:.5,transparent:true,opacity:.85})),.1,1.76,0);
+  put(g,new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.9,4),whiteM),.1,1.2,0);
+  return g}
+function mkGurney(){const g=new THREE.Group(),sheet=new THREE.MeshStandardMaterial({color:0xd5dbd7,roughness:1,side:THREE.DoubleSide});
+  put(g,new THREE.Mesh(new THREE.BoxGeometry(.6,.05,1.9),metal),0,.45,0);
+  put(g,new THREE.Mesh(new THREE.BoxGeometry(.58,.1,1.85),vinylM),0,.52,0);
+  [[-.26,-.85],[.26,-.85],[-.26,.85],[.26,.85]].forEach(([x,z])=>{put(g,new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.4,6),metal),x,.22,z);put(g,new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),postM),x,.05,z)});
+  put(g,new THREE.Mesh(new THREE.BoxGeometry(.5,.16,1.45),sheet),0,.65,.1);
+  put(g,new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),sheet),0,.68,-.7);
+  return g}
+{const g=mkGurney();g.position.set(WX+.45,0,7);S.add(g);addObst(g,.75,.5)}
+[-19.5,19].forEach(z=>{const g=mkIV();g.position.set(WX+.45,0,z);S.add(g);addObst(g,.4)});
+/* 5) ม้านั่งรอตรวจ */
+[-9.5,13].forEach(z=>{const b=new THREE.Group();b.position.set(HW-.45,0,z);S.add(b);
+  box(.5,.06,1.6,vinylM,0,.42,0,b);box(.06,.4,1.6,vinylM,.22,.7,0,b);[[-.2,-.7],[.2,-.7],[-.2,.7],[.2,.7]].forEach(([x,zz])=>box(.05,.4,.05,metal,x,.2,zz,b));addObst(b,.8,.45)});
+/* 6) รถเข็นนั่งผู้ป่วย (ปกติอยู่นิ่ง จะโยกเองเมื่อเป็นสิ่งผิดปกติ) */
 const chair=new THREE.Group();chair.rotation.order='YXZ';chair.position.set(WX+.85,0,-13.2);chair.rotation.y=Math.PI/2;S.add(chair);
-box(.5,.05,.5,woodM,0,.45,0,chair);box(.5,.7,.04,woodM,0,.85,-.23,chair);
-[-.27,.27].forEach(x=>{box(.04,.04,.5,postM,x,.65,0,chair);box(.04,.04,.9,postM,x,.05,0,chair);[-.2,.2].forEach(zz=>box(.04,.42,.04,postM,x,.25,zz,chair))});
+box(.44,.05,.44,vinylM,0,.5,0,chair);box(.44,.42,.04,vinylM,0,.76,-.22,chair);
+[-1,1].forEach(s=>{
+  box(.04,.04,.4,metal,s*.24,.68,-.02,chair);box(.03,.2,.03,metal,s*.24,.58,.12,chair);box(.04,.04,.5,metal,s*.22,.3,0,chair);
+  const w=put(chair,new THREE.Mesh(new THREE.TorusGeometry(.3,.018,8,24),metal),s*.3,.3,-.05);w.rotation.y=Math.PI/2;
+  put(chair,new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),postM),s*.2,.06,.3);
+  box(.03,.03,.12,metal,s*.2,.95,-.3,chair);box(.12,.02,.15,metal,s*.12,.15,.38,chair)});
 addObst(chair,.6);
 
 /* ผี */
@@ -253,7 +323,7 @@ if(wh>0.){float c=cos(uHs*wh),s=sin(uHs*wh);float dy=transformed.y-1.55;float dx
 })();
 /* ---------- สิ่งผิดปกติ ---------- */
 let chairRock=0,roomOpen=0,fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0,flash=0;
-const extra=box(.14,1.2,.14,postM,1.6,.6,-6.2);extra.visible=false;
+const extra=mkIV();extra.position.set(1.6,0,-6.2);S.add(extra);extra.visible=false;
 const AN=[
  {id:'sign_text',on:()=>setSign('??')},
  {id:'sign_flip',on:()=>signs.forEach(s=>s.rotation.z=Math.PI)},
@@ -291,7 +361,7 @@ const pos=new THREE.Vector3(0,0,0),keys={};
 function msg(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(msg._t);msg._t=setTimeout(()=>m.classList.remove('show'),2200)}
 function setup(forceNormal){
   setSign(String(loop));signs.forEach(s=>s.rotation.z=0);chairRock=0;roomOpen=0;portraits.forEach(p=>p.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;stains();S.fog.density=.08+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
-  posts.forEach(p=>p.visible=true);lampC.set(0xffb868);lampI=1;
+  posts.forEach(p=>p.visible=true);lampC.set(LAMP);lampI=1;
   if(forceNormal||loop===0||loop===CHASE_LOOP||Math.random()<.22)anom=null;
   else{const sub=Math.random()<Math.min(.85,loop*.16);if(!pool.length)pool=shuffle([...AN]);
     let i=pool.findIndex(a=>!!a.subtle===sub);if(i<0)i=0;anom=pool.splice(i,1)[0];anom.on()}
@@ -379,10 +449,10 @@ addEventListener('keyup',e=>keys[e.code]=0);
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 $('start').onclick=()=>{
   audioInit();ambInit();
-  if(won){won=false;loop=0;pool=shuffle([...AN]);setup(true);$('title').textContent='ชานเรือนวนลูป';$('go').textContent='คลิกเพื่อเริ่ม'}
+  if(won){won=false;loop=0;pool=shuffle([...AN]);setup(true);$('title').textContent='โรงพยาบาลวนลูป';$('go').textContent='คลิกเพื่อเริ่ม'}
   $('start').style.display='none';playing=true;
   try{R.domElement.requestPointerLock()}catch(e){}
-  msg('รอบที่ '+loop+' — สังเกตชานเรือนให้ดี');
+  msg('รอบที่ '+loop+' — สังเกตทางเดินให้ดี');
 };
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing&&!won){playing=false;$('go').textContent='คลิกเพื่อเล่นต่อ';$('start').style.display='flex'}});
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
