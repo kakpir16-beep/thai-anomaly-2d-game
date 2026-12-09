@@ -81,7 +81,7 @@ function scare(){noise(.9,1800,1.1,'bandpass');tone(88,.8,.25,'sawtooth');tone(9
 
 /* ---------- ฉาก ---------- */
 const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);R.domElement.style.filter='contrast(1.12) saturate(.8)';
-const S=new THREE.Scene();S.background=new THREE.Color(0x03050a);S.fog=new THREE.FogExp2(0x03050a,.11);
+const S=new THREE.Scene();S.background=new THREE.Color(0x03050a);S.fog=new THREE.FogExp2(0x03050a,.075);
 const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,60);cam.rotation.order='YXZ';S.add(cam);
 const fl=new THREE.SpotLight(0xffe2b8,.8,16,.6,.8,1.4);fl.position.set(0,0,0);fl.target.position.set(0,0,-1);cam.add(fl,fl.target);
 S.add(new THREE.AmbientLight(0x1a2030,.55));
@@ -95,32 +95,33 @@ const M=(map,col)=>new THREE.MeshStandardMaterial({map,color:col||0xffffff,rough
 const box=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);(p||S).add(o);return o};
 const plane=(w,h,m,x,y,z,ry,rx)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,0);S.add(o);return o};
 
-const floorM=M(wood('#3a2a1c',true,3,13)),wallM=M(wood('#2e2116',true,13,1)),darkM=M(wood('#1d140d',false,1,1)),postM=M(null,0x2a1c12);
-plane(3.6,26,floorM,0,0,0,0,-Math.PI/2);
-plane(3.6,26,darkM,0,3,0,0,Math.PI/2);
-plane(26,3,wallM,-1.75,1.5,0,Math.PI/2);
-plane(3.6,3,wallM,0,1.5,-12.7,0);
-plane(3.6,3,wallM,0,1.5,12.7,Math.PI);
-for(let z=-12;z<=12;z+=3)box(3.6,.14,.16,postM,0,2.93,z);
-[-5,4].forEach(z=>{box(.08,1.1,1.3,M(null,0x3b2a1a),-1.72,1.5,z);box(.05,.95,1.1,new THREE.MeshBasicMaterial({color:0x010101}),-1.69,1.5,z)});
-box(.1,.07,26,postM,1.55,.55,0);box(.1,.07,26,postM,1.55,1.0,0);
-const posts=[];for(let z=-11,i=0;z<=11;z+=2.2,i++)posts.push(box(.14,1.2,.14,postM,1.55,.6,z));
+const LEN=44,HL=22,WID=4.8,HW=2.4,WX=-(HW-.05); /* ยาว 44 ม. กว้าง 4.8 ม. (เดิม 26 x 3.6) */
+const floorM=M(wood('#3a2a1c',true,4,22)),wallM=M(wood('#2e2116',true,22,1)),darkM=M(wood('#1d140d',false,1,1)),postM=M(null,0x2a1c12);
+plane(WID,LEN,floorM,0,0,0,0,-Math.PI/2);
+plane(WID,LEN,darkM,0,3,0,0,Math.PI/2);
+plane(LEN,3,wallM,WX,1.5,0,Math.PI/2);
+plane(WID,3,wallM,0,1.5,-(HL-.3),0);
+plane(WID,3,wallM,0,1.5,HL-.3,Math.PI);
+for(let z=-21;z<=21;z+=3)box(WID,.14,.16,postM,0,2.93,z);
+[-16,-5,4,15].forEach(z=>{box(.08,1.1,1.3,M(null,0x3b2a1a),WX+.03,1.5,z);box(.05,.95,1.1,new THREE.MeshBasicMaterial({color:0x010101}),WX+.06,1.5,z)});
+box(.1,.07,LEN,postM,HW-.25,.55,0);box(.1,.07,LEN,postM,HW-.25,1.0,0);
+const posts=[];for(let z=-19.8,i=0;z<=19.9;z+=2.2,i++)posts.push(box(.14,1.2,.14,postM,HW-.25,.6,z));
 
 /* รอยมือเลือดบนผนัง (เพิ่มตามรอบ) */
-const stc=document.createElement('canvas');stc.width=2048;stc.height=240;const sx=stc.getContext('2d'),stTex=new THREE.CanvasTexture(stc);
-const marks=Array.from({length:60},()=>({x:Math.random()*2048,y:50+Math.random()*130,r:.7+Math.random()*.6,rot:(Math.random()-.5)*.8}));
-function stains(){sx.clearRect(0,0,2048,240);const n=Math.min(60,loop*6);for(let i=0;i<n;i++){const m=marks[i];sx.save();sx.translate(m.x,m.y);sx.rotate(m.rot);sx.scale(m.r,m.r);sx.fillStyle='rgba(95,8,8,.65)';sx.beginPath();sx.ellipse(0,0,22,28,0,0,7);sx.fill();for(let f=-2;f<=2;f++){sx.save();sx.rotate(f*.3);sx.fillRect(-3,-62,6,40);sx.restore()}sx.fillRect(-10,28,20,10+Math.random()*60);sx.restore()}stTex.needsUpdate=true}
-plane(26,3,new THREE.MeshStandardMaterial({map:stTex,transparent:true,roughness:1}),-1.74,1.5,0,Math.PI/2);
+const stc=document.createElement('canvas');stc.width=3456;stc.height=240;const sx=stc.getContext('2d'),stTex=new THREE.CanvasTexture(stc);
+const marks=Array.from({length:60},()=>({x:Math.random()*3456,y:50+Math.random()*130,r:.7+Math.random()*.6,rot:(Math.random()-.5)*.8}));
+function stains(){sx.clearRect(0,0,3456,240);const n=Math.min(60,loop*6);for(let i=0;i<n;i++){const m=marks[i];sx.save();sx.translate(m.x,m.y);sx.rotate(m.rot);sx.scale(m.r,m.r);sx.fillStyle='rgba(95,8,8,.65)';sx.beginPath();sx.ellipse(0,0,22,28,0,0,7);sx.fill();for(let f=-2;f<=2;f++){sx.save();sx.rotate(f*.3);sx.fillRect(-3,-62,6,40);sx.restore()}sx.fillRect(-10,28,20,10+Math.random()*60);sx.restore()}stTex.needsUpdate=true}
+plane(LEN,3,new THREE.MeshStandardMaterial({map:stTex,transparent:true,roughness:1}),WX+.01,1.5,0,Math.PI/2);
 /* ผ้าขาวแขวนไกว */
 const cloths=[],clothM=new THREE.MeshStandardMaterial({color:0xbdb8ac,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.72});
-[[-9,-1.1],[-3.5,1.0],[2.5,-1.2],[7.5,.9],[10.5,-.6]].forEach(([z,x])=>{const g=new THREE.Group();g.position.set(x,2.95,z);const m=new THREE.Mesh(new THREE.PlaneGeometry(.35,1.5,1,6),clothM);m.position.y=-.75;g.add(m);S.add(g);cloths.push(g)});
+[[-19,.7],[-15.5,-1.3],[-9,-1.1],[-6,1.2],[-3.5,1.0],[2.5,-1.2],[7.5,.9],[10.5,-.6],[13.5,-1.0],[18,.8]].forEach(([z,x])=>{const g=new THREE.Group();g.position.set(x,2.95,z);const m=new THREE.Mesh(new THREE.PlaneGeometry(.35,1.5,1,6),clothM);m.position.y=-.75;g.add(m);S.add(g);cloths.push(g)});
 /* ฝุ่นลอย */
-const dN=260,dg=new THREE.BufferGeometry(),dp=new Float32Array(dN*3);
-for(let i=0;i<dN;i++){dp[i*3]=(Math.random()-.5)*3.2;dp[i*3+1]=Math.random()*2.8;dp[i*3+2]=(Math.random()-.5)*24}
+const dN=450,dg=new THREE.BufferGeometry(),dp=new Float32Array(dN*3);
+for(let i=0;i<dN;i++){dp[i*3]=(Math.random()-.5)*WID;dp[i*3+1]=Math.random()*2.8;dp[i*3+2]=(Math.random()-.5)*(LEN-2)}
 dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
 S.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0xb8c4d8,size:.025,transparent:true,opacity:.5,depthWrite:false})));
 /* ศาลพระภูมิปลายทางด้านหลัง */
-const shr=new THREE.Group();shr.position.set(1.0,0,11.3);S.add(shr);const sm=M(null,0x3a2616);
+const shr=new THREE.Group();shr.position.set(1.4,0,HL-1.7);S.add(shr);const sm=M(null,0x3a2616);
 box(.14,.9,.14,sm,0,.45,0,shr);box(.55,.45,.55,sm,0,1.05,0,shr);
 const rf=new THREE.Mesh(new THREE.ConeGeometry(.55,.4,4),new THREE.MeshStandardMaterial({color:0x6b1f14,roughness:.8}));rf.rotation.y=Math.PI/4;rf.position.y=1.5;shr.add(rf);
 const cl=new THREE.PointLight(0xff5a1a,.9,4.5,1.6);cl.position.set(0,1.1,-.5);shr.add(cl);
@@ -129,7 +130,7 @@ const gc=document.getElementById('grain'),gx=gc.getContext('2d');gc.width=gc.hei
 function grain(){const d=gd.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=Math.random()*255;d[i+3]=255}gx.putImageData(gd,0,0)}
 /* โคมไฟ */
 const lampMats=[],lamps=[];
-[-6,0,6].forEach(z=>{const l=new THREE.PointLight(0xffb868,1.3,10,1.6);l.position.set(0,2.5,z);S.add(l);lamps.push(l);
+[-16,-8,0,8,16].forEach(z=>{const l=new THREE.PointLight(0xffb868,1.3,10,1.6);l.position.set(0,2.5,z);S.add(l);lamps.push(l);
   const m=new THREE.MeshBasicMaterial({color:0xffb868});lampMats.push(m);const b=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),m);b.position.set(0,2.5,z);S.add(b);box(.02,.45,.02,postM,0,2.78,z)});
 let lampC=new THREE.Color(0xffb868),lampI=1;
 
@@ -137,10 +138,10 @@ let lampC=new THREE.Color(0xffb868),lampI=1;
 const sc=document.createElement('canvas');sc.width=256;sc.height=140;const sg=sc.getContext('2d'),sTex=new THREE.CanvasTexture(sc);
 function setSign(t){sg.fillStyle='#2b1d12';sg.fillRect(0,0,256,140);sg.strokeStyle='#8a6a43';sg.lineWidth=6;sg.strokeRect(6,6,244,128);sg.fillStyle='#e6cf9e';sg.font='bold 84px serif';sg.textAlign='center';sg.textBaseline='middle';sg.fillText(t,128,76);sTex.needsUpdate=true}
 const signMat=new THREE.MeshBasicMaterial({map:sTex,color:0xbbbbbb}),signs=[];
-[[-8,0],[8,Math.PI]].forEach(([z,ry])=>{const s=plane(1.1,.6,signMat,0,2.2,z,ry);signs.push(s);box(.02,.5,.02,postM,-.4,2.65,z);box(.02,.5,.02,postM,.4,2.65,z)});
+[[-11,0],[11,Math.PI]].forEach(([z,ry])=>{const s=plane(1.1,.6,signMat,0,2.2,z,ry);signs.push(s);box(.02,.5,.02,postM,-.4,2.65,z);box(.02,.5,.02,postM,.4,2.65,z)});
 
 /* พัดลมตั้งพื้น */
-const fanG=new THREE.Group();fanG.position.set(-1.2,0,-3);S.add(fanG);
+const fanG=new THREE.Group();fanG.position.set(-1.8,0,-3);S.add(fanG);
 const metal=new THREE.MeshStandardMaterial({color:0x7a6a58,roughness:.6,metalness:.5});
 fanG.add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.1,8),metal)).position.y=.55;
 fanG.add(new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.05,12),metal)).position.y=.02;
@@ -154,11 +155,54 @@ const basin=new THREE.Mesh(new THREE.CylinderGeometry(.34,.2,.16,20),new THREE.M
 basin.position.set(.1,.08,-4.2);S.add(basin);
 
 /* ประตูหน้า */
-const doorP=new THREE.Group();doorP.position.set(-.8,0,-12.5);S.add(doorP);
+const doorP=new THREE.Group();doorP.position.set(-.8,0,-(HL-.5));S.add(doorP);
 box(1.6,2.3,.08,M(wood('#33241a',true,2,2)),.8,1.15,0,doorP);
-const glow=plane(1.6,2.3,new THREE.MeshBasicMaterial({color:0x8a0d0d}),0,1.15,-12.62,0);
-const doorLight=new THREE.PointLight(0xff2010,0,7);doorLight.position.set(0,1.4,-12);S.add(doorLight);
-box(1.6,2.3,.08,M(wood('#241810',true,2,2)),0,1.15,12.55);
+const glow=plane(1.6,2.3,new THREE.MeshBasicMaterial({color:0x8a0d0d}),0,1.15,-(HL-.38),0);
+const doorLight=new THREE.PointLight(0xff2010,0,7);doorLight.position.set(0,1.4,-(HL-1));S.add(doorLight);
+box(1.6,2.3,.08,M(wood('#241810',true,2,2)),0,1.15,HL-.45);
+
+/* ===== ของตกแต่งเพิ่ม: ประตูห้อง กรอบรูป โอ่งน้ำ กระถางต้นไม้ ม้านั่ง เก้าอี้โยก ===== */
+const obst=[],addObst=(o,r)=>obst.push([o,r]),blocked=(x,z)=>obst.some(([o,r])=>o.visible&&Math.hypot(x-o.position.x,z-o.position.z)<r);
+addObst(fanG,.45);addObst(basin,.55);addObst(shr,.6);
+const woodM=M(null,0x4a3322),brass=new THREE.MeshStandardMaterial({color:0xb88a3b,metalness:.8,roughness:.4});
+/* 1) ประตูห้องริมผนังซ้าย */
+let roomHinge=null;
+[-11,-1,10].forEach((z,i)=>{
+  box(.08,2.3,1.2,postM,WX+.03,1.15,z);
+  plane(1,2.1,new THREE.MeshBasicMaterial({color:0x010101}),WX+.075,1.05,z,Math.PI/2);
+  const h=new THREE.Group();h.position.set(WX+.12,0,z-.5);S.add(h);
+  box(.05,2.1,1,M(wood('#2a1d13',true,1,1)),0,1.05,.5,h);
+  const k=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),brass);k.position.set(.05,1.0,.85);h.add(k);
+  if(i===1)roomHinge=h;
+});
+/* 2) กรอบรูปบนผนัง */
+const pc=document.createElement('canvas');pc.width=128;pc.height=170;const pg=pc.getContext('2d');
+{const gr=pg.createRadialGradient(64,70,10,64,70,95);gr.addColorStop(0,'#6b5a42');gr.addColorStop(1,'#1c150e');pg.fillStyle=gr;pg.fillRect(0,0,128,170);
+ pg.fillStyle='#0f0b08';pg.beginPath();pg.ellipse(64,168,54,50,0,Math.PI,0);pg.fill();
+ pg.fillStyle='#b9aa8e';pg.beginPath();pg.ellipse(64,72,24,31,0,0,7);pg.fill();
+ pg.fillStyle='#0a0705';pg.beginPath();pg.ellipse(64,52,28,24,0,Math.PI,0);pg.fill();pg.fillRect(36,52,10,46);pg.fillRect(82,52,10,46);
+ pg.fillStyle='#050403';[52,76].forEach(x=>{pg.beginPath();pg.ellipse(x,74,5,3.5,0,0,7);pg.fill()})}
+const pMat=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(pc),roughness:1}),portraits=[];
+[-19,-8,2.5,7.5,12.5].forEach(z=>{const g=new THREE.Group();g.position.set(WX+.06,1.65,z);g.rotation.y=Math.PI/2;S.add(g);
+  box(.62,.78,.05,woodM,0,0,0,g);const p=new THREE.Mesh(new THREE.PlaneGeometry(.5,.66),pMat);p.position.z=.03;g.add(p);portraits.push(g)});
+/* 3) โอ่งน้ำริมระเบียง */
+const jarGeo=new THREE.LatheGeometry([[0,0],[.16,0],[.27,.18],[.32,.42],[.27,.62],[.18,.72],[.22,.8],[.2,.84],[0,.84]].map(p=>new THREE.Vector2(p[0],p[1])),16);
+const jarM=new THREE.MeshStandardMaterial({color:0x2f3a34,roughness:.45,metalness:.1,side:THREE.DoubleSide});
+[-15,6,17].forEach(z=>{const j=new THREE.Mesh(jarGeo,jarM);j.position.set(HW-.55,0,z);S.add(j);addObst(j,.55)});
+/* 4) กระถางต้นไม้ริมผนัง */
+const leafM=new THREE.MeshStandardMaterial({color:0x1f3320,roughness:.9,side:THREE.DoubleSide}),potM=M(null,0x5a3a26);
+[-19.5,7,19].forEach(z=>{const g=new THREE.Group();g.position.set(WX+.45,0,z);S.add(g);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(.2,.15,.34,12),potM)).position.y=.17;
+  for(let k=0;k<8;k++){const lf=new THREE.Mesh(new THREE.ConeGeometry(.07,.9,4),leafM),a=k/8*Math.PI*2;lf.position.set(Math.cos(a)*.18,.75,Math.sin(a)*.18);lf.rotation.z=-Math.cos(a)*.55;lf.rotation.x=Math.sin(a)*.55;g.add(lf)}
+  addObst(g,.5)});
+/* 5) ม้านั่งไม้ยาว */
+[-9.5,13].forEach(z=>{const b=new THREE.Group();b.position.set(HW-.85,0,z);S.add(b);
+  box(.5,.06,1.6,woodM,0,.42,0,b);[[-.2,-.7],[.2,-.7],[-.2,.7],[.2,.7]].forEach(([x,zz])=>box(.07,.4,.07,postM,x,.2,zz,b));addObst(b,.8)});
+/* 6) เก้าอี้โยก (ปกติอยู่นิ่ง จะโยกเองเมื่อเป็นสิ่งผิดปกติ) */
+const chair=new THREE.Group();chair.rotation.order='YXZ';chair.position.set(WX+.85,0,-13.2);chair.rotation.y=Math.PI/2;S.add(chair);
+box(.5,.05,.5,woodM,0,.45,0,chair);box(.5,.7,.04,woodM,0,.85,-.23,chair);
+[-.27,.27].forEach(x=>{box(.04,.04,.5,postM,x,.65,0,chair);box(.04,.04,.9,postM,x,.05,0,chair);[-.2,.2].forEach(zz=>box(.04,.42,.04,postM,x,.25,zz,chair))});
+addObst(chair,.6);
 
 /* ผี */
 const ghost=new THREE.Group();S.add(ghost);
@@ -172,6 +216,7 @@ for(let i=-2;i<=2;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.55,.01
 ghost.visible=false;
 
 const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
+const GHOST_SCALE=1.5; /* ขนาดผี: 1 = สูง 1.8 ม. ตามโมเดลเดิม */
 const GHOST_VERT=`vec3 transformed=vec3(position);
 float wa=clamp((abs(position.x)-.22)/.2,0.,1.)*clamp((1.5-position.y)/.3,0.,1.);
 if(wa>0.){float sd=position.x>0.?1.:-1.;float ang=uA*sin(uPh)*sd*wa;float c=cos(ang),s=sin(ang);float dy=position.y-1.35;
@@ -187,7 +232,7 @@ if(wh>0.){float c=cos(uHs*wh),s=sin(uHs*wh);float dy=transformed.y-1.55;float dx
     new THREE.GLTFLoader().parse(u8.buffer,'',gltf=>{
       const m=gltf.scene;
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const mt=o.material;mt.emissiveIntensity=.85;mt.side=THREE.DoubleSide;if(mt.map)mt.map.anisotropy=4}});
-      m.scale.setScalar(1.0);m.rotation.y=0; /* โมเดลหันหน้าไป +Z เหมือนผีเดิม */
+      m.scale.setScalar(GHOST_SCALE);m.rotation.y=0; /* โมเดลหันหน้าไป +Z เหมือนผีเดิม */
       [ghost,stalker].forEach((g,i)=>{const c=i?m.clone(true):m;g.children.slice().forEach(ch=>g.remove(ch));
         g.userData.body=c;g.userData.u={uPh:{value:0},uA:{value:0},uAmp:{value:1},uHs:{value:0}};
         c.traverse(o=>{if(o.isMesh){const mt=o.material.clone(),u=g.userData.u;
@@ -199,8 +244,8 @@ if(wh>0.){float c=cos(uHs*wh),s=sin(uHs*wh);float dy=transformed.y-1.55;float dx
   }catch(e){console.warn('โมเดลผีผิดพลาด',e)}
 })();
 /* ---------- สิ่งผิดปกติ ---------- */
-let fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0,flash=0;
-const extra=box(.14,1.2,.14,postM,1.0,.6,-6.2);extra.visible=false;
+let chairRock=0,roomOpen=0,fanSpeed=.7,echo=false,doorOpen=false,lampBlink=0,lampDead=0,doorMax=1.25,roundT=0,stalk=false,hbT=0,shake=0,flash=0;
+const extra=box(.14,1.2,.14,postM,1.6,.6,-6.2);extra.visible=false;
 const AN=[
  {id:'sign_text',on:()=>setSign('??')},
  {id:'sign_flip',on:()=>signs.forEach(s=>s.rotation.z=Math.PI)},
@@ -208,16 +253,19 @@ const AN=[
  {id:'basin',on:()=>basin.visible=true},
  {id:'dark',on:()=>{lampC.set(0x5577aa);lampI=.22}},
  {id:'red',on:()=>lampC.set(0xc01010)},
- {id:'ghost',on:()=>{const b=Math.random()<.5;ghost.position.set(0,0,b?-9:9);ghost.rotation.y=b?0:Math.PI;ghost.visible=true}},
+ {id:'ghost',on:()=>{const b=Math.random()<.5;ghost.position.set(0,0,b?-13:13);ghost.rotation.y=b?0:Math.PI;ghost.visible=true}},
  {id:'door',on:()=>doorOpen=true},
- {id:'post',on:()=>posts[4].visible=false},
+ {id:'post',on:()=>posts[8].visible=false},
  {id:'echo',on:()=>echo=true},
  {id:'sign_off',subtle:1,on:()=>setSign(String(loop+(Math.random()<.5?1:-1)))},
  {id:'sign_tilt',subtle:1,on:()=>signs.forEach(s=>s.rotation.z=.16)},
  {id:'fan_stop',subtle:1,on:()=>fanSpeed=0},
  {id:'lamp_dead',subtle:1,on:()=>lampDead=1},
  {id:'door_ajar',subtle:1,on:()=>{doorOpen=true;doorMax=.16}},
- {id:'extra_post',subtle:1,on:()=>extra.visible=true}
+ {id:'extra_post',subtle:1,on:()=>extra.visible=true},
+ {id:'chair_rock',on:()=>chairRock=1},
+ {id:'portrait_flip',subtle:1,on:()=>portraits[2].rotation.z=Math.PI},
+ {id:'room_door',subtle:1,on:()=>roomOpen=1}
 ];
 
 
@@ -234,7 +282,7 @@ let loop=0,anom=null,pool=[],playing=false,locked=false,won=false,yaw=0,pitch=0,
 const pos=new THREE.Vector3(0,0,0),keys={};
 function msg(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(msg._t);msg._t=setTimeout(()=>m.classList.remove('show'),2200)}
 function setup(forceNormal){
-  setSign(String(loop));signs.forEach(s=>s.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;stains();S.fog.density=.11+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
+  setSign(String(loop));signs.forEach(s=>s.rotation.z=0);chairRock=0;roomOpen=0;portraits.forEach(p=>p.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;stains();S.fog.density=.08+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
   posts.forEach(p=>p.visible=true);lampC.set(0xffb868);lampI=1;
   if(forceNormal||loop===0||Math.random()<.22)anom=null;
   else{const sub=Math.random()<Math.min(.85,loop*.16);if(!pool.length)pool=shuffle([...AN]);
@@ -253,7 +301,7 @@ function advance(){
 function fail(why){
   locked=true;scare();msg(why+' — เริ่มรอบ 0 ใหม่',true);
   const d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  ghost.position.set(pos.x+d.x*.75,0,pos.z+d.z*.75);ghost.rotation.y=yaw;ghost.visible=true;stalker.visible=false;stalk=false;shake=1;jumpScare();tone(900,.8,.1,'sawtooth');noise(.5,3000,.8,'highpass');
+  ghost.position.set(pos.x+d.x*GHOST_SCALE*.9,0,pos.z+d.z*GHOST_SCALE*.9);ghost.rotation.y=yaw;ghost.visible=true;stalker.visible=false;stalk=false;shake=1;jumpScare();tone(900,.8,.1,'sawtooth');noise(.5,3000,.8,'highpass');
   $('fade').style.background='#7a0000';$('fade').style.opacity=.55;
   setTimeout(()=>{loop=0;pool=shuffle([...AN]);setup(true);$('fade').style.opacity=0;locked=false},1300);
 }
@@ -289,29 +337,29 @@ function tick(){
     const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
     if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;
     const sp=2.1*dt,ox=pos.x,oz=pos.z;
-    pos.x=clamp(pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,-1.25,1.3);
+    pos.x=clamp(pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,-1.85,1.9);
     pos.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
-    if(basin.visible&&Math.hypot(pos.x-basin.position.x,pos.z-basin.position.z)<.55){pos.x=ox;pos.z=oz}
+    if(blocked(pos.x,pos.z)){if(!blocked(pos.x,oz))pos.z=oz;else if(!blocked(ox,pos.z))pos.x=ox;else{pos.x=ox;pos.z=oz}}
     const mv=Math.hypot(pos.x-ox,pos.z-oz);walked+=mv;bob+=mv*7;
     if(walked>.8){walked=0;step()}
     roundT+=dt;
-    if(!stalk&&roundT>Math.max(9,20-loop*1.8)){stalk=true;stalker.position.set(0,0,pos.z>0?-10.5:10.5);stalker.visible=true;tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
+    if(!stalk&&roundT>Math.max(15,30-loop*2)){stalk=true;stalker.position.set(0,0,pos.z>0?-(HL-2.5):HL-2.5);stalker.visible=true;tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
     if(stalk){const dx=pos.x-stalker.position.x,dz=pos.z-stalker.position.z,d=Math.hypot(dx,dz),v=Math.min(1.85,1+loop*.1);
       stalker.position.x+=dx/d*v*dt;stalker.position.z+=dz/d*v*dt;stalker.rotation.y=Math.atan2(dx,dz);stalker.position.y=Math.sin(t*5)*.03;
       hbT-=dt;if(hbT<=0){thump();hbT=clamp(.3+d*.07,.4,1.2)}
       $('pulse').style.opacity=clamp(1-d/9,0,.85)*(.65+.35*Math.sin(t*9));
       if(d<4)shake=Math.max(shake,(4-d)*.08);
       if(d<1)fail('ผีตามมาทัน')}
-    if(!locked){if(pos.z<-11.6)reach('front');else if(pos.z>11.6)reach('back')}
+    if(!locked){if(pos.z<-(HL-1.4))reach('front');else if(pos.z>HL-1.4)reach('back')}
   }
   if(echo&&playing&&Math.random()<dt*.45)noise(.12,260,.4);
   shake=Math.max(0,shake-dt*(locked?.6:1.5));const sh=shake*.06;cam.position.set(pos.x+(Math.random()-.5)*sh,1.6+Math.sin(bob)*.03+(Math.random()-.5)*sh,pos.z);cam.rotation.set(pitch+Math.sin(t*1.3)*.006+(Math.random()-.5)*sh*.4,yaw+Math.sin(t*.7)*.004,0);if(!stalk)$('pulse').style.opacity=0;
-  hub.rotation.z+=fanSpeed*dt;
+  hub.rotation.z+=fanSpeed*dt;chair.rotation.x=chairRock?Math.sin(t*2.1)*.2:0;if(roomHinge)roomHinge.rotation.y+=((roomOpen?.6:0)-roomHinge.rotation.y)*Math.min(1,dt*3);
   doorA+=((doorOpen?doorMax:0)-doorA)*Math.min(1,dt*2);doorP.rotation.y=doorA;glow.visible=doorOpen;doorLight.intensity=doorOpen?(doorMax<.5?.5:1.6):0;
   if(lampBlink>0)lampBlink-=dt;const fk=lampI*(.88+.12*Math.sin(t*23)*Math.sin(t*7.3))*(lampBlink>0?0:1);
   lamps.forEach((l,i)=>{l.color.copy(lampC);l.intensity=1.3*fk*(anom&&anom.id==='dark'&&Math.sin(t*3+i)>.6?.2:1)});
   lampMats.forEach(m=>m.color.copy(lampC));
-  if(lampDead){lamps[1].intensity=0;lampMats[1].color.set(0x151515)}
+  if(lampDead){lamps[2].intensity=0;lampMats[2].color.set(0x151515)}
   if(lampBlink>0)lampMats.forEach(m=>m.color.set(0x111111));
   if(ghost.visible&&!locked)ghost.position.x=Math.sin(t*.9)*.05;
   if(ghost.visible)animGhost(ghost,t,locked?2.5:.3,locked?1.6:.5);
