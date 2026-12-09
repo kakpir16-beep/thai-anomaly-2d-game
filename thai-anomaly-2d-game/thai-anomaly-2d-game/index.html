@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ชานเรือนวนลูป - 2D Anomaly Horror</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-frame">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+    <div class="hud-top">
+      <div>เป้าหมาย: ผ่านให้ครบ <strong id="targetText">8</strong> รอบ</div>
+      <div id="bestText">สถิติสูงสุด: <strong>0</strong> รอบ</div>
+      <div id="viewText">มุมมอง: ตรง</div>
+    </div>
+    <div id="promptBanner" class="prompt-banner"></div>
+    <div class="controls-bar">
+      <button id="btnLeft">◀ หันซ้าย (A)</button>
+      <button id="btnRight">หันขวา (D) ▶</button>
+      <button id="btnForward">▲ เดินหน้า (W)</button>
+      <button id="btnBack">▼ หันกลับ / ถอย (S)</button>
+      <button id="btnSound">เปิด/ปิดเสียง</button>
+    </div>
+  </div>
+  <div class="help">
+    <strong>กติกา:</strong> ถ้าชานเรือน <u>ปกติ</u> ให้ <strong>เดินหน้า (W)</strong> จนสุดทาง | ถ้าพบ <u>สิ่งผิดปกติ</u> ให้ <strong>หันกลับ / ถอย (S)</strong> จนสุดทางหลัง • พลาดเมื่อไหร่กลับไปเริ่มรอบ 0 ใหม่
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/anomalies.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
