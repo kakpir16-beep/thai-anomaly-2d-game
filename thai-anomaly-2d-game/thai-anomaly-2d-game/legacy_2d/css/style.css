@@ -1,0 +1,108 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+body {
+  margin: 0;
+  background: #070708;
+  color: #e6e1d6;
+  font-family: system-ui, -apple-system, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 12px;
+  padding: 12px;
+}
+
+.game-frame {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  background: #0d0b09;
+  border: 1px solid #2b241d;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hud-top {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  font-size: 14px;
+  color: #cfc8ba;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.prompt-banner {
+  position: absolute;
+  bottom: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  background: rgba(10, 9, 8, 0.78);
+  border-left: 3px solid #b5895a;
+  font-size: 15px;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.prompt-banner.show {
+  opacity: 1;
+}
+
+.prompt-banner.danger {
+  border-left-color: #c93b3b;
+  color: #ff9b9b;
+}
+
+.controls-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+button {
+  background: rgba(24, 20, 16, 0.9);
+  color: #e6e1d6;
+  border: 1px solid #4a3d30;
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+button:hover {
+  background: #362c22;
+  border-color: #9e7b56;
+}
+
+.help {
+  max-width: 900px;
+  font-size: 13px;
+  color: #9e9689;
+  text-align: center;
+  line-height: 1.5;
+}
