@@ -38,8 +38,8 @@ canvas{display:block;width:100%;height:100%}
   <p>เล่นบนคอมพิวเตอร์ แนะนำให้ใส่หูฟัง</p>
   <div id="go">คลิกเพื่อเริ่ม</div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="assets/three.min.js"></script>
+<script src="assets/GLTFLoader.js"></script>
 <script src="assets/ghost_model.js"></script>
 <script>
 const TARGET=8,KEY='thai3d_best',$=id=>document.getElementById(id);
@@ -172,14 +172,15 @@ ghost.visible=false;
 const stalker=ghost.clone();S.add(stalker);stalker.visible=false;
 /* โมเดลผี 3D (GLB) แทนที่ผีทรงกรวย ถ้าโหลดไม่ได้จะใช้ผีที่วาดเองต่อไป */
 (function(){
-  if(!window.GHOST_GLB_B64||!THREE.GLTFLoader)return;
+  window.ghostModelStatus='loading';
+  if(!window.GHOST_GLB_B64||!THREE.GLTFLoader){window.ghostModelStatus='missing';console.error('ไม่พบ GLTFLoader หรือ ghost_model.js');return}
   try{
     const bin=atob(window.GHOST_GLB_B64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
     new THREE.GLTFLoader().parse(u8.buffer,'',gltf=>{
       const m=gltf.scene;
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const mt=o.material;mt.emissiveIntensity=.85;mt.side=THREE.DoubleSide;if(mt.map)mt.map.anisotropy=4}});
       m.scale.setScalar(1.0);m.rotation.y=0; /* โมเดลหันหน้าไป +Z เหมือนผีเดิม */
-      [ghost,stalker].forEach((g,i)=>{const c=i?m.clone(true):m;g.children.slice().forEach(ch=>g.remove(ch));g.add(c)});
+      [ghost,stalker].forEach((g,i)=>{const c=i?m.clone(true):m;g.children.slice().forEach(ch=>g.remove(ch));g.add(c)});window.ghostModelStatus='ok';
     },err=>console.warn('โหลดโมเดลผีไม่สำเร็จ ใช้ผีสำรองแทน',err));
   }catch(e){console.warn('โมเดลผีผิดพลาด',e)}
 })();
