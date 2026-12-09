@@ -24,17 +24,20 @@ canvas{display:block;width:100%;height:100%}
 #start h1{margin:0 0 10px;font-size:clamp(30px,6vw,52px);font-weight:700;letter-spacing:.02em}
 #start p{margin:4px 0;max-width:520px;color:#bdb29c}
 #start b{color:var(--gold)}
+#stam{position:fixed;bottom:5%;left:50%;transform:translateX(-50%);width:170px;height:5px;background:rgba(255,255,255,.12);opacity:0;transition:opacity .3s;pointer-events:none}#stam i{display:block;height:100%;width:100%;background:var(--gold)}
 #go{margin-top:18px;padding:10px 26px;border:1px solid var(--gold);color:var(--gold)}
 </style>
 </head>
 <body>
 <div id="hud"><div>ผ่านแล้ว <b id="loop">0</b> / <span id="tgt">8</span> รอบ</div><div>สถิติสูงสุด <b id="best">0</b></div></div>
-<div id="msg"></div><div id="fade"></div><canvas id="grain"></canvas><div id="vig"></div><div id="pulse"></div><div id="scare"></div>
+<div id="msg"></div><div id="fade"></div><canvas id="grain"></canvas><div id="vig"></div><div id="pulse"></div><div id="stam"><i></i></div><div id="scare"></div>
 <div id="start">
   <h1 id="title">ชานเรือนวนลูป</h1>
   <p>ถ้าชานเรือน<b>ปกติ</b> เดินหน้าไปสุดทาง<br>ถ้าเจอ<b>สิ่งผิดปกติ</b> หันหลังแล้วเดินกลับไปสุดทางอีกด้าน</p>
   <p>เดิน <b>W A S D</b> หรือลูกศร · มองรอบตัวด้วยเมาส์ · พลาดแล้วเริ่มรอบ 0 ใหม่</p>
   <p>อยู่ในรอบนานเกินไป <b>ผีจะเดินเข้ามาหา</b> ถูกจับได้ก็จบ · เสียงเคาะ ไฟดับ ฟ้าแลบ และรอยมือบนผนังเป็นแค่บรรยากาศ ไม่นับเป็นสิ่งผิดปกติ</p>
+  <p><b>Space</b> กระโดด (ข้ามของเตี้ยๆ ได้) · ค้าง <b>C</b> ย่อตัว (เดินช้า เงียบ ย่อตัวนิ่งๆ ผีจะลังเล)</p>
+  <p>กด <b>Shift</b> ค้างเพื่อ<b>วิ่ง</b> (มีแถบแรง วิ่งนานไม่ได้) · ถ้าวิ่งหนีไปไกลพอ <b>ผีจะหลงทาง</b>หายไปชั่วคราว</p>
   <p>เล่นบนคอมพิวเตอร์ แนะนำให้ใส่หูฟัง</p>
   <div id="go">คลิกเพื่อเริ่ม</div>
 </div>
@@ -44,7 +47,7 @@ canvas{display:block;width:100%;height:100%}
 <script>(window.THREE&&THREE.GLTFLoader)||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>')</script>
 <script src="assets/ghost_model.js"></script>
 <script>
-const TARGET=8,KEY='thai3d_best',$=id=>document.getElementById(id);
+const TARGET=8,CHASE_LOOP=7,CHASE_CHECKPOINT=true,KEY='thai3d_best',$=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),shuffle=a=>a.sort(()=>Math.random()-.5);
 $('tgt').textContent=TARGET;
 let best=0;try{best=+localStorage.getItem(KEY)||0}catch(e){}
@@ -62,7 +65,7 @@ function audioInit(){
   const w=AC.createBufferSource();w.buffer=b;w.loop=true;const q=AC.createBiquadFilter();q.type='lowpass';q.frequency.value=380;const g=AC.createGain();g.gain.value=.06;w.connect(q).connect(g).connect(master);w.start();
   (function creak(){setTimeout(()=>{if(AC&&playing){const o=AC.createOscillator(),gg=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,AC.currentTime);o.frequency.exponentialRampToValueAtTime(55,AC.currentTime+.5);gg.gain.setValueAtTime(.025,AC.currentTime);gg.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.5);o.connect(gg).connect(master);o.start();o.stop(AC.currentTime+.5)}creak()},6000+Math.random()*9000)})();
 }
-const step=()=>noise(.12,280+Math.random()*160,.5);
+const step=()=>noise(.12,280+Math.random()*160,.5*(1-.75*crouch));
 /* รูปผีตอนพลาด: วางไฟล์ไว้ที่ assets/ghost1.jpg, ghost2.jpg, ghost3.jpg ถ้าไม่มีไฟล์จะใช้หน้าผีที่วาดเอง */
 const okImgs=[];['assets/ghost1.jpg','assets/ghost2.jpg','assets/ghost3.jpg'].forEach(src=>{const im=new Image();im.onload=()=>okImgs.push(im);im.src=src});
 function faceCanvas(){const c=document.createElement('canvas');c.width=480;c.height=640;const g=c.getContext('2d');
@@ -162,19 +165,24 @@ const doorLight=new THREE.PointLight(0xff2010,0,7);doorLight.position.set(0,1.4,
 box(1.6,2.3,.08,M(wood('#241810',true,2,2)),0,1.15,HL-.45);
 
 /* ===== ของตกแต่งเพิ่ม: ประตูห้อง กรอบรูป โอ่งน้ำ กระถางต้นไม้ ม้านั่ง เก้าอี้โยก ===== */
-const obst=[],addObst=(o,r)=>obst.push([o,r]),blocked=(x,z)=>obst.some(([o,r])=>o.visible&&Math.hypot(x-o.position.x,z-o.position.z)<r);
-addObst(fanG,.45);addObst(basin,.55);addObst(shr,.6);
+const obst=[],addObst=(o,r,h=9)=>obst.push([o,r,h]),blocked=(x,z)=>obst.some(([o,r,h])=>o.visible&&jy<h&&Math.hypot(x-o.position.x,z-o.position.z)<r);
+addObst(fanG,.45);addObst(basin,.55,.2);addObst(shr,.6);
 const woodM=M(null,0x4a3322),brass=new THREE.MeshStandardMaterial({color:0xb88a3b,metalness:.8,roughness:.4});
 /* 1) ประตูห้องริมผนังซ้าย */
-let roomHinge=null;
-[-11,-1,10].forEach((z,i)=>{
+let roomHinge=null;const roomDoors=[];
+[-11,-1,10,-18].forEach((z,i)=>{
   box(.08,2.3,1.2,postM,WX+.03,1.15,z);
-  plane(1,2.1,new THREE.MeshBasicMaterial({color:0x010101}),WX+.075,1.05,z,Math.PI/2);
+  const rec=plane(1,2.1,new THREE.MeshBasicMaterial({color:0x010101}),WX+.075,1.05,z,Math.PI/2);
   const h=new THREE.Group();h.position.set(WX+.12,0,z-.5);S.add(h);
   box(.05,2.1,1,M(wood('#2a1d13',true,1,1)),0,1.05,.5,h);
   const k=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),brass);k.position.set(.05,1.0,.85);h.add(k);
+  const strip=plane(.8,.9,new THREE.MeshBasicMaterial({color:0xffa640,transparent:true,opacity:.5,depthWrite:false}),WX+.55,.015,z,0,-Math.PI/2);strip.visible=false;
+  roomDoors.push({z,hinge:h,rec,strip});
   if(i===1)roomHinge=h;
 });
+/* แสงลอดใต้ประตูปลายทาง + ไฟบอกประตูจริง (ใช้ในด่านหนีผี) */
+const endStrip=plane(1.4,.7,new THREE.MeshBasicMaterial({color:0xffa640,transparent:true,opacity:.5,depthWrite:false}),0,.015,-(HL-1.3),0,-Math.PI/2);endStrip.visible=false;
+const chaseLight=new THREE.PointLight(0xffb060,0,5,1.6);S.add(chaseLight);
 /* 2) กรอบรูปบนผนัง */
 const pc=document.createElement('canvas');pc.width=128;pc.height=170;const pg=pc.getContext('2d');
 {const gr=pg.createRadialGradient(64,70,10,64,70,95);gr.addColorStop(0,'#6b5a42');gr.addColorStop(1,'#1c150e');pg.fillStyle=gr;pg.fillRect(0,0,128,170);
@@ -197,7 +205,7 @@ const leafM=new THREE.MeshStandardMaterial({color:0x1f3320,roughness:.9,side:THR
   addObst(g,.5)});
 /* 5) ม้านั่งไม้ยาว */
 [-9.5,13].forEach(z=>{const b=new THREE.Group();b.position.set(HW-.85,0,z);S.add(b);
-  box(.5,.06,1.6,woodM,0,.42,0,b);[[-.2,-.7],[.2,-.7],[-.2,.7],[.2,.7]].forEach(([x,zz])=>box(.07,.4,.07,postM,x,.2,zz,b));addObst(b,.8)});
+  box(.5,.06,1.6,woodM,0,.42,0,b);[[-.2,-.7],[.2,-.7],[-.2,.7],[.2,.7]].forEach(([x,zz])=>box(.07,.4,.07,postM,x,.2,zz,b));addObst(b,.8,.45)});
 /* 6) เก้าอี้โยก (ปกติอยู่นิ่ง จะโยกเองเมื่อเป็นสิ่งผิดปกติ) */
 const chair=new THREE.Group();chair.rotation.order='YXZ';chair.position.set(WX+.85,0,-13.2);chair.rotation.y=Math.PI/2;S.add(chair);
 box(.5,.05,.5,woodM,0,.45,0,chair);box(.5,.7,.04,woodM,0,.85,-.23,chair);
@@ -278,16 +286,17 @@ function animGhost(g,t,spd,amp){
   body.position.y=Math.abs(sa)*.05*amp;body.rotation.z=sa*.06*amp;body.rotation.x=.05*amp+Math.sin(ph*.5)*.03*amp;
 }
 /* ---------- ตรรกะเกม ---------- */
-let loop=0,anom=null,pool=[],playing=false,locked=false,won=false,yaw=0,pitch=0,walked=0,doorA=0;
+let chase=false,chaseDelay=0,chaseLock=0,chaseDoors=[],crouch=0,jy=0,jv=0,stamina=1,tired=false,stalkNear=false,lostT=0,hintN=0,loop=0,anom=null,pool=[],playing=false,locked=false,won=false,yaw=0,pitch=0,walked=0,doorA=0;
 const pos=new THREE.Vector3(0,0,0),keys={};
 function msg(t,bad){const m=$('msg');m.textContent=t;m.classList.toggle('bad',!!bad);m.classList.add('show');clearTimeout(msg._t);msg._t=setTimeout(()=>m.classList.remove('show'),2200)}
 function setup(forceNormal){
   setSign(String(loop));signs.forEach(s=>s.rotation.z=0);chairRock=0;roomOpen=0;portraits.forEach(p=>p.rotation.z=0);fanSpeed=.7;echo=false;doorOpen=false;basin.visible=false;ghost.visible=false;lampDead=0;doorMax=1.25;extra.visible=false;stalker.visible=false;stalk=false;roundT=0;stains();S.fog.density=.08+loop*.012;fl.intensity=Math.max(.35,.8-loop*.055);
   posts.forEach(p=>p.visible=true);lampC.set(0xffb868);lampI=1;
-  if(forceNormal||loop===0||Math.random()<.22)anom=null;
+  if(forceNormal||loop===0||loop===CHASE_LOOP||Math.random()<.22)anom=null;
   else{const sub=Math.random()<Math.min(.85,loop*.16);if(!pool.length)pool=shuffle([...AN]);
     let i=pool.findIndex(a=>!!a.subtle===sub);if(i<0)i=0;anom=pool.splice(i,1)[0];anom.on()}
   pos.set(0,0,0);yaw=0;pitch=0;$('loop').textContent=loop;
+  chase=false;chaseHide();if(loop===CHASE_LOOP)startChase();
 }
 function advance(){
   locked=true;loop++;
@@ -299,19 +308,73 @@ function advance(){
   setTimeout(()=>{setup(false);$('fade').style.opacity=0;locked=false},320);
 }
 function fail(why){
-  locked=true;scare();msg(why+' — เริ่มรอบ 0 ใหม่',true);
+  locked=true;scare();const cp=chase&&CHASE_CHECKPOINT;msg(why+(cp?' — ลองหนีใหม่':' — เริ่มรอบ 0 ใหม่'),true);
   const d=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   ghost.position.set(pos.x+d.x*GHOST_SCALE*.9,0,pos.z+d.z*GHOST_SCALE*.9);ghost.rotation.y=yaw;ghost.visible=true;stalker.visible=false;stalk=false;shake=1;jumpScare();tone(900,.8,.1,'sawtooth');noise(.5,3000,.8,'highpass');
   $('fade').style.background='#7a0000';$('fade').style.opacity=.55;
-  setTimeout(()=>{loop=0;pool=shuffle([...AN]);setup(true);$('fade').style.opacity=0;locked=false},1300);
+  setTimeout(()=>{if(!cp){loop=0;pool=shuffle([...AN])}setup(true);$('fade').style.opacity=0;locked=false},1300);
 }
 function reach(side){
   const ok=(side==='front'&&!anom)||(side==='back'&&anom);
   if(ok)advance();else fail(side==='front'?'มีสิ่งผิดปกติ แต่คุณเดินผ่านมันไป':'ไม่มีอะไรผิดปกติ แต่คุณกลับหลังหัน');
 }
 
+
+/* ---------- ด่านที่ 7: ผีวิ่งไล่ หนีเข้าประตูที่ถูกต้อง ---------- */
+function chaseHide(){
+  roomDoors.forEach(r=>{r.strip.visible=false;r.hinge.rotation.y=0;r.rec.material.color.set(0x010101)});
+  endStrip.visible=false;chaseLight.intensity=0;
+  glow.material.color.set(0x8a0d0d);doorLight.color.set(0xff2010);
+}
+function startChase(){
+  chase=true;chaseLock=0;stamina=1;tired=false;
+  let kinds;do{kinds=shuffle(['real','trap','trap','locked','locked'])}while(kinds[0]==='real');
+  /* เรียงจากใกล้จุดเริ่มไปไกล: ประตูผนังซ้าย z=10,-1,-11,-18 แล้วประตูปลายทาง */
+  chaseDoors=[...roomDoors].sort((a,b)=>b.z-a.z).map(r=>({z:r.z,hinge:r.hinge,rec:r.rec,strip:r.strip,end:false}));
+  chaseDoors.push({z:-(HL-.5),hinge:null,rec:null,strip:endStrip,end:true});
+  chaseDoors.forEach((d,i)=>{d.kind=kinds[i];d.tried=false;d.open=false;d.shake=0;d.strip.visible=true;d.strip.material.color.set(d.kind==='locked'?0x7fa6ff:0xffa640)});
+  const r=chaseDoors.find(d=>d.kind==='real');
+  chaseLight.position.set(r.end?0:WX+.6,.7,r.end?-(HL-1.5):r.z);chaseLight.color.set(0xffb060);
+  pos.set(0,0,15);yaw=0;pitch=0;stalk=false;stalker.visible=false;chaseDelay=3.6;
+  lampC.set(0xcc4a2a);lampI=.75;S.fog.density=.1;setSign('หนี');
+  msg('รอบที่ 7 — หาแสงอุ่นนิ่งๆ ใต้ประตู ระวังแสงที่กะพริบ!');
+}
+function chaseCheck(){
+  pos.z=clamp(pos.z,-(HL-1.4),HL-1.4);
+  for(const d of chaseDoors){if(d.tried)continue;
+    const hit=d.end?(pos.z<-(HL-2.2)&&Math.abs(pos.x)<.95):(pos.x<-1.45&&Math.abs(pos.z-d.z)<.65);
+    if(hit){chaseOpen(d);break}}
+}
+function chaseOpen(d){
+  d.tried=true;
+  if(d.kind==='real'){
+    locked=true;stalk=false;stalker.visible=false;d.open=true;
+    if(d.end){glow.material.color.set(0xffe0a0);doorLight.color.set(0xffc070);doorOpen=true;doorMax=1.3}else d.rec.material.color.set(0xffe9b8);
+    tone(523,.6,.12);msg('ประตูที่ถูกต้อง!');
+    $('fade').style.background='#fff';$('fade').style.opacity=1;
+    setTimeout(()=>{advance();$('fade').style.background='#000';$('fade').style.opacity=0},900);
+  }else if(d.kind==='trap'){
+    d.open=true;if(d.end){doorOpen=true;doorMax=1.3}
+    fail('เปิดผิดบาน — มีผีรออยู่ข้างใน');
+  }else{
+    chaseLock=1.1;d.shake=1.1;noise(.35,600,.9,'bandpass');tone(90,.15,.3,'square');
+    msg('ประตูล็อก! — ไปบานอื่น!',true);
+  }
+}
+function chaseUpdate(t,dt){
+  if(!chase){chaseLight.intensity=0;return}
+  const sf=.2+.3*Math.abs(Math.sin(t*23)*Math.sin(t*7));let real=null;
+  for(const d of chaseDoors){
+    d.strip.material.opacity=d.kind==='trap'?sf:d.kind==='real'?.75:.4;
+    if(d.kind==='real')real=d;
+    if(d.hinge){if(d.shake>0){d.shake-=dt;d.hinge.rotation.y=Math.sin(t*70)*.035}else d.hinge.rotation.y+=((d.open?1.45:0)-d.hinge.rotation.y)*Math.min(1,dt*5)}
+  }
+  chaseLight.intensity=real&&!real.tried?1+.08*Math.sin(t*3):0;
+}
+
 /* ---------- ควบคุม ---------- */
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault();
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat&&playing&&!locked&&jy===0&&jv===0&&crouch<.3){jv=4.2;noise(.08,300,.25)}}});
 addEventListener('keyup',e=>keys[e.code]=0);
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.2,1.2)}});
 $('start').onclick=()=>{
@@ -333,28 +396,38 @@ function tick(){
   {const a=dg.attributes.position.array;for(let i=0;i<dN;i++){a[i*3+1]+=Math.sin(t+i)*.0008;a[i*3]+=Math.sin(t*.3+i*3)*.0006}dg.attributes.position.needsUpdate=true}
   cl.intensity=.8+Math.sin(t*17)*.2*Math.sin(t*5.1);
   if(flash>0)flash-=dt*2.2;moon.intensity=.45+Math.max(0,flash)*2.4*(Math.sin(t*60)>0?1:.4);
+  crouch+=((keys.KeyC&&playing&&!locked?1:0)-crouch)*Math.min(1,dt*10);
+  if(chaseLock>0)chaseLock-=dt;
+  if(jv!==0||jy>0){jv-=12*dt;jy+=jv*dt;if(jy<=0){jy=0;jv=0;noise(.1,200,.35)}}
   if(playing&&!locked){
     const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
     if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;
-    const sp=2.1*dt,ox=pos.x,oz=pos.z;
+    const wantSprint=(keys.ShiftLeft||keys.ShiftRight)&&(f!==0||s!==0)&&crouch<.3;
+    if(stamina<=0)tired=true;if(stamina>.3)tired=false;
+    const sprint=wantSprint&&!tired&&stamina>0;
+    stamina=clamp(stamina+(sprint?-dt/3.5:dt/5),0,1);
+    const sp=(sprint?3.7:2.1)*(1-crouch*.5)*(chaseLock>0?0:1)*dt,ox=pos.x,oz=pos.z;
     pos.x=clamp(pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp,-1.85,1.9);
     pos.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
     if(blocked(pos.x,pos.z)){if(!blocked(pos.x,oz))pos.z=oz;else if(!blocked(ox,pos.z))pos.x=ox;else{pos.x=ox;pos.z=oz}}
     const mv=Math.hypot(pos.x-ox,pos.z-oz);walked+=mv;bob+=mv*7;
-    if(walked>.8){walked=0;step()}
+    if(walked>.8){walked=0;if(jy===0)step()}
     roundT+=dt;
-    if(!stalk&&roundT>Math.max(15,30-loop*2)){stalk=true;stalker.position.set(0,0,pos.z>0?-(HL-2.5):HL-2.5);stalker.visible=true;tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
-    if(stalk){const dx=pos.x-stalker.position.x,dz=pos.z-stalker.position.z,d=Math.hypot(dx,dz),v=Math.min(1.85,1+loop*.1);
+    if(chase&&!stalk){chaseDelay-=dt;if(chaseDelay<=0){stalk=true;stalkNear=true;stalker.position.set(0,0,HL-1.6);stalker.visible=true;shake=1;scare();msg('มันมาแล้ว! วิ่ง!',true);hbT=0}}
+    if(!stalk&&!chase&&roundT>Math.max(15,30-loop*2)){stalk=true;stalker.position.set(0,0,pos.z>0?-(HL-2.5):HL-2.5);stalker.visible=true;stalkNear=false;lostT=0;if(hintN++<2)msg('ผีกำลังเดินมา — กด Shift ค้างเพื่อวิ่งหนี');tone(58,1.6,.22);noise(1.2,900,.2,'bandpass')}
+    if(stalk){const dx=pos.x-stalker.position.x,dz=pos.z-stalker.position.z,d=Math.hypot(dx,dz),v=(chase?(d>10?3.8:d>6?2.9:2.5):Math.min(1.85,1+loop*.1))*((!chase&&crouch>.8&&mv<.001&&Math.hypot(pos.x-stalker.position.x,pos.z-stalker.position.z)>2.5)?.45:1);
       stalker.position.x+=dx/d*v*dt;stalker.position.z+=dz/d*v*dt;stalker.rotation.y=Math.atan2(dx,dz);stalker.position.y=Math.sin(t*5)*.03;
       hbT-=dt;if(hbT<=0){thump();hbT=clamp(.3+d*.07,.4,1.2)}
       $('pulse').style.opacity=clamp(1-d/9,0,.85)*(.65+.35*Math.sin(t*9));
       if(d<4)shake=Math.max(shake,(4-d)*.08);
-      if(d<1)fail('ผีตามมาทัน')}
-    if(!locked){if(pos.z<-(HL-1.4))reach('front');else if(pos.z>HL-1.4)reach('back')}
+      if(d<1)fail('ผีตามมาทัน');
+      if(d<8)stalkNear=true;if(stalkNear&&d>14)lostT+=dt;else lostT=Math.max(0,lostT-dt);
+      if(lostT>3&&!locked&&!chase){stalk=false;stalker.visible=false;roundT=0;lostT=0;stalkNear=false;msg('คุณหนีพ้น... ผีหลงทางไปชั่วคราว');tone(330,.5,.1)}}
+    if(!locked){if(chase)chaseCheck();else if(pos.z<-(HL-1.4))reach('front');else if(pos.z>HL-1.4)reach('back')}
   }
   if(echo&&playing&&Math.random()<dt*.45)noise(.12,260,.4);
-  shake=Math.max(0,shake-dt*(locked?.6:1.5));const sh=shake*.06;cam.position.set(pos.x+(Math.random()-.5)*sh,1.6+Math.sin(bob)*.03+(Math.random()-.5)*sh,pos.z);cam.rotation.set(pitch+Math.sin(t*1.3)*.006+(Math.random()-.5)*sh*.4,yaw+Math.sin(t*.7)*.004,0);if(!stalk)$('pulse').style.opacity=0;
-  hub.rotation.z+=fanSpeed*dt;chair.rotation.x=chairRock?Math.sin(t*2.1)*.2:0;if(roomHinge)roomHinge.rotation.y+=((roomOpen?.6:0)-roomHinge.rotation.y)*Math.min(1,dt*3);
+  shake=Math.max(0,shake-dt*(locked?.6:1.5));const sh=shake*.06;cam.position.set(pos.x+(Math.random()-.5)*sh,1.6-crouch*.65+jy+Math.sin(bob)*.03*(1-crouch*.5)+(Math.random()-.5)*sh,pos.z);cam.rotation.set(pitch+Math.sin(t*1.3)*.006+(Math.random()-.5)*sh*.4,yaw+Math.sin(t*.7)*.004,0);if(!stalk)$('pulse').style.opacity=0;
+  hub.rotation.z+=fanSpeed*dt;$('stam').style.opacity=stamina<.99?.9:0;$('stam').firstChild.style.width=stamina*100+'%';$('stam').firstChild.style.background=tired?'#c93b3b':'';chair.rotation.x=chairRock?Math.sin(t*2.1)*.2:0;if(roomHinge&&!chase)roomHinge.rotation.y+=((roomOpen?.6:0)-roomHinge.rotation.y)*Math.min(1,dt*3);chaseUpdate(t,dt);
   doorA+=((doorOpen?doorMax:0)-doorA)*Math.min(1,dt*2);doorP.rotation.y=doorA;glow.visible=doorOpen;doorLight.intensity=doorOpen?(doorMax<.5?.5:1.6):0;
   if(lampBlink>0)lampBlink-=dt;const fk=lampI*(.88+.12*Math.sin(t*23)*Math.sin(t*7.3))*(lampBlink>0?0:1);
   lamps.forEach((l,i)=>{l.color.copy(lampC);l.intensity=1.3*fk*(anom&&anom.id==='dark'&&Math.sin(t*3+i)>.6?.2:1)});
@@ -363,7 +436,7 @@ function tick(){
   if(lampBlink>0)lampMats.forEach(m=>m.color.set(0x111111));
   if(ghost.visible&&!locked)ghost.position.x=Math.sin(t*.9)*.05;
   if(ghost.visible)animGhost(ghost,t,locked?2.5:.3,locked?1.6:.5);
-  if(stalker.visible)animGhost(stalker,t,Math.min(1.85,1+loop*.1),1);
+  if(stalker.visible)animGhost(stalker,t,chase?3:Math.min(1.85,1+loop*.1),chase?1.4:1);
   R.render(S,cam);requestAnimationFrame(tick);
 }
 pool=shuffle([...AN]);setup(true);tick();
